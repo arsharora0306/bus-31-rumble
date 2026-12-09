@@ -73,23 +73,13 @@ function LocalTouch({game}:{game:Game}) {
       >{({left:'◀',right:'▶',up:'▲',down:'▼',guard:'GUARD',attack:'HIT',special:'HYPER'})[action]}</button>)}
   </div>)}</div>
 }
-function StageWipe({mode}:{mode:string}) {
-  const node=useRef<HTMLDivElement>(null)
-  useLayoutEffect(()=>{
-    const element=node.current
-    if(!element || mode==='lobby') return
-    const anim=gsap.fromTo(element,{xPercent:-155},{xPercent:155,duration:.68,ease:'power3.inOut'})
-    return ()=>{anim.kill()}
-  },[mode])
-  return <div className="stage-wipe" ref={node}/>
-}
 function StoryOverlay({time,skip}:{time:number,skip:()=>void}) {
   const act=time<3.3 ? 1 : time<6.2 ? 2 : 3
   const slate=useRef<HTMLDivElement>(null)
   useLayoutEffect(()=>{
     if(act!==3 || !slate.current) return
     const intro=gsap.fromTo(slate.current,{xPercent:-35,scale:1.32,rotate:-10,opacity:0},{xPercent:0,scale:1,rotate:-5,opacity:1,duration:.42,ease:'power4.out'})
-    return ()=>{intro.kill()}
+    return ()=>{intro.revert()}
   },[act])
   const subtitle=act===1 ? (time<1.6?'Kharar to Chitkara. Anybody saving the back seat?':'Same seats. Same chaos.') :
     act===2 ? 'Did anybody else see that?' : 'CHITKARA RUMBLE.'
@@ -283,7 +273,7 @@ export function Host() {
         {game.event && game.eventUntil>game.elapsed && <div className="event-banner">⚠ {game.event}</div>}
         {game.banner && game.bannerUntil>game.elapsed && <div className="ko-banner">{game.banner}</div>}
         <div className="arena-popups">{game.popups.map(p=><strong key={p.id} style={{left:50+p.x*8+'%',top:66-p.y*13+'%',color:p.color,opacity:Math.min(1,(p.expires-game.elapsed)*2)}}>{p.text}</strong>)}</div>
-        <StageWipe mode={mode}/>
+        <div key={mode} className="stage-wipe" aria-hidden="true"/>
       </div>
       {game.local && <div className="local-keys"><span>P1 WASD · F HIT · G HYPER · H GUARD</span>{!game.cpu && <span>P2 ARROWS · J HIT · K HYPER · L GUARD</span>}</div>}
       {game.local && (mode==='ring'||mode==='roof'||mode==='highway') && <LocalTouch game={game}/>}

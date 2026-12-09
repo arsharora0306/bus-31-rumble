@@ -164,7 +164,12 @@ h1 em,h2 em,h3 em{color:var(--gold);font-style:inherit}
 .arena-popups{position:absolute;inset:0;pointer-events:none;z-index:4}
 .arena-popups strong{position:absolute;text-align:center;transform:translate(-50%,-40%) rotate(-8deg);font:italic 900 clamp(17px,3.3vw,41px)/.91 var(--display);text-shadow:2px 2px #000,-1px -1px #000;animation:float-hit .33s ease-out both}
 @keyframes float-hit{from{transform:translate(-50%,25%) scale(.7) rotate(-9deg)}to{transform:translate(-50%,-42%) rotate(-8deg)}}
-.stage-wipe{pointer-events:none;position:absolute;inset:-30% -30%;z-index:8;background:linear-gradient(112deg,transparent 0 27%,#ff1744 27% 39%,#08060c 39% 59%,#ff1744 59% 70%,transparent 70%);transform:translateX(-155%)}
+.stage-wipe{pointer-events:none;visibility:hidden;position:absolute;inset:-30% -30%;z-index:8;background:linear-gradient(112deg,transparent 0 27%,#ff1744 27% 39%,#08060c 39% 59%,#ff1744 59% 70%,transparent 70%);animation:stage-wipe .68s cubic-bezier(.65,0,.35,1)}
+@keyframes stage-wipe{
+  from{visibility:visible;transform:translateX(-100%)}
+  to{visibility:visible;transform:translateX(100%)}
+}
+@media(prefers-reduced-motion:reduce){.stage-wipe{animation:none}}
 .highway-stage{height:100%;display:grid;grid-template-columns:1fr 1fr}
 .highway-pane{position:relative;overflow:hidden;background:linear-gradient(#1a102e 14%,#79334c 35%,#261828 37%,#09080e 79%);border-right:1px solid #675265}
 .highway-pane:last-child{border-right:0}
