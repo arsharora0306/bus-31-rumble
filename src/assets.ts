@@ -69,14 +69,16 @@ export function portrait(id: string) {
   })().catch(()=>undefined))
   return portraits.get(id)!
 }
+export const environmentFiles=['dikhololo_night_1k.hdr','urban_street_01_1k.hdr','asphalt_02_diff_1k.jpg','asphalt_02_nor_gl_1k.jpg','asphalt_02_rough_1k.jpg'].map(name=>'/env/'+name)
 export async function preload(progress: (n: number) => void) {
-  const tasks = [...fighters.map(f => asset(modelUrl(f.id))), ...animations.map(a => asset('/anims/' + a + '.fbx')), ...[...fighters.map(f => f.id), 'groupphoto'].map(portrait)]
+  const tasks = [...environmentFiles.map(asset),...fighters.map(f => asset(modelUrl(f.id))), ...animations.map(a => asset('/anims/' + a + '.fbx')), ...[...fighters.map(f => f.id), 'groupphoto'].map(portrait)]
   let done = 0
   await Promise.allSettled(tasks.map(task => task.finally(() => progress(++done / tasks.length))))
 }
 export const stages = [
   {name:'BUS RING BRAWL', sub:'BEST OF 3 · WWE RULES', color:'#ff1744', icon:'✷'},
-  {name:'HIGHWAY MAYHEM', sub:'STREET RACE · 2.5 KM', color:'#ffd600', icon:'◈'},
-  {name:'SHOOT & HIDE', sub:'NEON TAG · TWO HEATS', color:'#00f5ff', icon:'◎'},
+  {name:'HIGHWAY SPRINT', sub:'ROOFTOP CHASE · 45 SEC', color:'#ffd600', icon:'◈'},
+  {name:'FACE-OFF BLITZ', sub:'PORTRAIT SHOWDOWN · 30 SEC', color:'#00f5ff', icon:'▦'},
   {name:'BUS ROOF SUMO', sub:'BEST OF 5 · RHYTHM OVERDRIVE', color:'#ccff00', icon:'↯'},
+  {name:'SHOOT & HIDE', sub:'NEON TAG · TWO HEATS', color:'#c07dff', icon:'◎'},
 ] as const

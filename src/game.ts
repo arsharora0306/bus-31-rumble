@@ -1,15 +1,17 @@
 import { fighters, type Move } from './assets'
-import { Hunt, Racer, defaultRules, finishDistance, modes, type MatchMode, type Rules } from './arcade'
-import { sound } from './audio'
+import { Hunt, defaultRules, tour, type MatchMode, type Rules } from './arcade'
+import { Sprint, puzzleAccuracy, rowLocked, rowsComplete, scramblePortrait, sprintDuration } from './sprint'
+import { sound } from './audio/SoundEngine'
+import type { HapticEvent } from './audio/HapticEngine'
 import type { Action, Crowd, Mode, Signal } from './net'
 
-export const perks = ['IRON TICKET', 'EXTRA CHAI', 'EXPRESS LANE']
+export const perks = ['2X HYPER CHARGE','HEAVYWEIGHT KNOCKBACK','SPEED DEMON','SHIELDED START']
 const events = ['SPEED BREAKER!', 'TICKET CHECKER RAID!', 'CHAI SPILL!']
 const specialEffects = ['✷','♥ 🍦','➰','⟲','☣','🍌 🎧','🍾','🍃','✹','🐎']
 const makePlayer = (index: number) => ({
-  fighter:index ? 1 : 0, hp:100, ghost:100, hyper:0, x:index ? 1.65 : -1.65, z:0, y:0, vy:0, vz:0, combo:0, comboUntil:0, guardAt:-10, guardMeter:100,
+  fighter:index ? 1 : 0, hp:100, ghost:100, ghostAt:0, hyper:0, x:index ? 1.65 : -1.65, z:0, y:0, vy:0, vz:0, combo:0, comboUntil:0, jab:0, jabUntil:0, guardAt:-10, guardMeter:100,
   move:'idle' as Move, until:0, cooldown:0, stun:0, vx:0, guard:false,
-  perk:-1, draft:-1, input:new Set<Action>(), tap:new Set<Action>(), rhythm:0, frenzy:0,
+  perk:-1, draft:-1, tiles:[] as number[], selected:-1, specialAt:-10, input:new Set<Action>(), tap:new Set<Action>(), rhythm:0, frenzy:0,
 })
 type Player = ReturnType<typeof makePlayer>
 function readStreak(key:string) {
@@ -20,13 +22,17 @@ function readStreak(key:string) {
 }
 type Hazard = {x:number, z:number, owner:number, at:number, expires:number, name:string, color:string, velocity:number}
 type Popup = {id:number, text:string, x:number, y:number, color:string, expires:number}
-export type Impact = (seat:0|1, heavy:boolean) => void
+export type Impact = (seat:number, event:HapticEvent) => void
 
 export class Game {
   mode: Mode = 'lobby'
   rules:Rules={...defaultRules}
-  course:MatchMode[]=[...modes]
-  racers=[new Racer(),new Racer()]
+  course:MatchMode[]=[...tour]
+  sprinters=[new Sprint(),new Sprint()]
+  lightningAt=-10
+  lightningTarget=0
+  clash=0
+  draftSeat=-1
   hunt=new Hunt(0)
   huntHeat=0
   huntScores=[0,0]
@@ -59,13 +65,16 @@ export class Game {
   private impact: Impact = () => undefined
   setImpact(fn: Impact) { this.impact = fn }
 
+  get onBeat() { return Math.abs(this.stageTime*2.2-Math.round(this.stageTime*2.2))<.19 }
+
   start(local:boolean, cpu:boolean) {
+    if(this.mode==='lobby' && !local) this.players.forEach((_,i)=>this.impact(i,'lock'))
     this.local = local
     this.cpu = cpu
     this.winner = -1
     this.rounds = [0,0]
     this.stages = []
-    this.course=this.rules.playlist==='tour'?[...modes]:[this.rules.playlist]
+    this.course=this.rules.playlist==='tour'?[...tour]:[this.rules.playlist]
     this.huntHeat=0
     this.huntScores=[0,0]
     this.eventIndex = 0
@@ -85,18 +94,21 @@ export class Game {
     this.hazards = []
     this.popups = []
     this.sparks=[]
-    if(mode==='highway') this.racers=[new Racer(),new Racer()]
+    if(mode==='highway') this.sprinters=[new Sprint(),new Sprint()]
+    this.lightningAt=-10
+    this.clash=0
+    const tiles=mode==='blitz'?scramblePortrait():[]
     if(mode==='hunt') this.hunt=new Hunt(this.huntHeat)
     this.players.forEach((p,i) => {
-      Object.assign(p, {hp:100, ghost:100, hyper:mode === 'roof' ? 30 : 0, x:i ? 1.65 : -1.65, z:0,
-        y:0, vy:0, vz:0, combo:0, comboUntil:0, guardAt:-10, guardMeter:100, move:'idle', until:0, cooldown:0, stun:0, vx:0, guard:false,
-        draft:-1, rhythm:0})
+      Object.assign(p, {hp:100, ghost:100, ghostAt:0, hyper:mode === 'roof' ? 30 : 0, x:i ? 1.65 : -1.65, z:0,
+        y:0, vy:0, vz:0, combo:0, comboUntil:0, jab:0, jabUntil:0, guardAt:-10, guardMeter:100, move:'idle', until:0, cooldown:0, stun:0, vx:0, guard:false,
+        draft:-1, rhythm:0, tiles:[...tiles],selected:-1,specialAt:-10})
       p.input.clear()
       p.tap.clear()
       p.frenzy=0
     })
   }
-  finishStory() { if (this.mode === 'story') this.enter(this.course[0],0) }
+  finishStory() { if (this.mode === 'story') this.enter('drop',0) }
   popup(text:string, x:number, y:number, color:string) {
     this.popups.push({id:++this.nextId,text,x,y,color,expires:this.elapsed + 1.45})
   }
@@ -112,10 +124,29 @@ export class Game {
         p.input.add(s.action)
       } else p.input.delete(s.action)
     }
-    if (s.type === 'perk' && this.mode === 'draft' && perks[s.index] && p.draft === -1) {
+    if(s.type==='tile' && this.mode==='blitz' && !this.cutUntil && p.tiles[s.index]!==undefined && !rowLocked(p.tiles,s.index)){
+      if(p.selected<0){p.selected=s.index;this.impact(i,'tile');return}
+      const first=p.selected
+      p.selected=-1
+      if(first===s.index) return
+      const previous=[...p.tiles]
+      const before=rowsComplete(p.tiles)
+      ;[p.tiles[first],p.tiles[s.index]]=[p.tiles[s.index],p.tiles[first]]
+      const after=rowsComplete(p.tiles)
+      if(after>before){
+        this.lightningAt=this.elapsed
+        this.lightningTarget=1-i
+        this.sparks.push({id:++this.nextId,x:i===0?2:-2,y:1.4,z:0,at:this.elapsed,color:'#6cfaff',heavy:true})
+        sound('zap')
+      }
+      const snapped=[first,s.index].some(index=>p.tiles[index]===index && previous[index]!==index)
+      if(after===3) this.finishRound(i,true)
+      else this.impact(i,snapped?'snap':'tile')
+    }
+    if (s.type === 'perk' && this.mode === 'draft' && i===this.draftSeat && perks[s.index] && p.draft === -1) {
       p.draft = s.index
       p.perk = s.index
-      if (this.players.every(player => player.draft >= 0)) this.resumeDraft()
+      this.resumeDraft()
     }
   }
   release(seat?:number) {
@@ -139,14 +170,17 @@ export class Game {
       this.hazards.push({x:Math.random()*4-2,z:0,owner:-1,at:this.elapsed+.5,expires:this.elapsed+2,name:item,color:item === 'chai' ? '#a66d30' : '#ffd600',velocity:0})
     }
   }
-  finishRound(i:number) {
+  finishRound(i:number, solved=false) {
     if (this.cutUntil) return
-    this.rounds[i]++
+    if(i>=0) this.rounds[i]++
     this.nextRound = i
     this.cutUntil = this.elapsed + 1.65
-    this.banner = this.mode === 'hunt' ? (i===this.hunt.seeker?'SEEKER WINS HEAT!':'HIDER ESCAPES!') : this.mode === 'highway' ? 'FINISH LINE!' : this.mode === 'roof' ? 'RING OUT!' : 'K.O.!'
+    this.banner = i<0 ? 'DRAW!' : this.mode === 'hunt' ? (i===this.hunt.seeker?'SEEKER WINS HEAT!':'HIDER ESCAPES!') : this.mode === 'blitz' ? 'VOLTAGE KO!' : this.mode === 'highway' ? 'FINISH LINE!' : this.mode === 'roof' ? 'RING OUT!' : 'K.O.!'
     this.bannerUntil = this.cutUntil
-    this.impact((1-i) as 0|1, true)
+    if(solved){
+      this.impact(i,'puzzleWin')
+      this.impact(1-i,'puzzleLoss')
+    } else if(i>=0 && this.mode!=='blitz' && this.mode!=='highway') this.impact(1-i,'KO_IMPACT')
   }
   advance() {
     const i = this.nextRound
@@ -157,7 +191,8 @@ export class Game {
       this.enter('hunt')
       return
     }
-    if(this.rounds[i]<target){
+    if(i>=0 && this.rounds[i]<target){
+      this.draftSeat=1-i
       this.enter('draft')
       return
     }
@@ -169,7 +204,7 @@ export class Game {
     this.rounds=[0,0]
     if(this.stage+1<this.course.length){
       const next=this.stage+1
-      this.enter(this.course[next],next)
+      this.enter('drop',next)
       return
     }
     const totals = [this.stages.filter(s => s === 0).length, this.stages.filter(s => s === 1).length]
@@ -190,9 +225,11 @@ export class Game {
       attacker.combo=0
       p.hyper=Math.min(100,p.hyper+20)
       this.popup('PARRY!',p.x,2.75,'#00f5ff')
+      this.impact(target,'parry')
       this.impactUntil=this.elapsed+.12
       return
     }
+    let blocked=false
     if(p.guard){
       p.guardMeter=Math.max(0,p.guardMeter-(heavy?58:34))
       if(p.guardMeter===0){
@@ -200,6 +237,7 @@ export class Game {
         this.popup('GUARD BREAK!',p.x,2.7,'#ff1744')
         heavy=true
       } else {
+        blocked=true
         damage*=.25
         shove*=.25
       }
@@ -210,11 +248,14 @@ export class Game {
       damage*=Math.min(1.45,1+(attacker.combo-1)*.09)
     }
     p.combo=0
+    if(p.perk===3 && this.stageTime<6) damage*=.55
     p.hp = Math.max(0,p.hp-damage)
+    p.ghostAt=this.elapsed+.3
     p.hyper = Math.min(100,p.hyper + damage * .8)
     p.move = 'hit'
     p.until = this.elapsed + .29
     p.stun = Math.max(p.stun,this.elapsed + (heavy ? .38 : .16))
+    if(attacker?.perk===1) shove*=1.35
     const dx=attacker ? p.x-attacker.x : p.x
     const dz=attacker ? p.z-attacker.z : p.z
     const length=Math.hypot(dx,dz)||1
@@ -222,10 +263,10 @@ export class Game {
     p.vz+=shove*dz/length
     if((heavy && !p.guard) || p.y>.06) p.vy=Math.max(p.vy,heavy?5.5:3.9)
     this.sparks.push({id:++this.nextId,x:p.x,y:p.y+1.2,z:p.z,at:this.elapsed,color:heavy?'#ffd600':'#00f5ff',heavy})
-    this.impactUntil = this.elapsed + (heavy ? .105 : .045)
+    this.impactUntil = this.elapsed + (heavy ? .11 : .045)
     this.shakeUntil = this.elapsed + (heavy ? .38 : .2)
     this.popup('-' + Math.ceil(damage),p.x,2.35,heavy ? '#ffd600' : '#fff')
-    this.impact(target as 0|1,heavy)
+    if(p.hp>0 || this.mode!=='ring') this.impact(target,blocked?'parry':source<0?'hazard':'HIT_IMPACT')
     if (!heavy) sound('hit')
     if (p.hp === 0 && this.mode === 'ring') this.finishRound(1-target)
   }
@@ -239,17 +280,24 @@ export class Game {
     p.until = this.elapsed + (special ? .66 : .32)
     const distance = Math.hypot(p.x - enemy.x,p.z - enemy.z)
     const roof = this.mode === 'roof'
-    const onBeat = Math.abs(this.stageTime * 2.2 - Math.round(this.stageTime * 2.2)) < .19
+    const onBeat = this.onBeat
     if (!special) {
+      if(!roof){
+        p.jab=this.elapsed<p.jabUntil?p.jab%3+1:1
+        p.jabUntil=this.elapsed+1.45
+        this.impact(i,p.jab===1?'jab1':p.jab===2?'jab2':'jab3')
+      }
       if (distance < 1.55) {
-        const damage = 10 + f.stats[0] * .065
-        p.hyper = Math.min(100,p.hyper + (p.perk === 1 ? 21 : 15))
-        if (roof && onBeat) { p.rhythm++; this.popup(p.rhythm % 3 ? 'ON BEAT!' : 'OVERDRIVE!',p.x,2.75,'#ccff00'); if(p.rhythm % 3===0) p.hyper=Math.min(100,p.hyper+17) }
-        this.hit(i,1-i,damage * (enemy.perk === 0 ? .8 : 1),false,roof ? 4.5 + (onBeat ? (p.rhythm % 3 ? 2.8 : 5.6) : 0) : 1.65)
+        const damage = (10 + f.stats[0] * .065)*(p.frenzy>this.elapsed?1.5:1)
+        p.hyper = Math.min(100,p.hyper + (p.perk === 0 ? 30 : 15))
+        if (roof && onBeat) { this.impact(i,'rhythm'); p.rhythm++; this.popup(p.rhythm % 3 ? 'ON BEAT!' : 'OVERDRIVE!',p.x,2.75,'#ccff00'); if(p.rhythm % 3===0) p.hyper=Math.min(100,p.hyper+17) }
+        this.hit(i,1-i,damage,false,roof ? 4.5 + (onBeat ? (p.rhythm % 3 ? 2.8 : 5.6) : 0) : 1.65)
       } else p.hyper = Math.min(100,p.hyper+3)
       return
     }
+    p.specialAt=this.elapsed
     const superMove=p.hyper>=95
+    this.impact(i,p.hyper>=100?'hyper':'slam')
     p.hyper-=superMove?95:35
     if(superMove) this.popup('SUPER FINISHER!',p.x,3.25,'#ff1744')
     sound('special',p.fighter)
@@ -260,6 +308,7 @@ export class Game {
       this.hazards.push({x:p.x+direction*.7,z:p.z,owner:i,at:this.elapsed+.12,expires:this.elapsed+(projectile ? 1.25 : 5),name:f.id,color:f.color,velocity:projectile ? direction*5 : 0})
     }
     if (f.id === 'kavya' || f.id === 'diku') p.x += direction * Math.min(1.3,Math.max(0,distance-.65))
+    if(f.id==='arsh'||f.id==='harshit') p.vy=Math.max(p.vy,f.id==='harshit'?6.3:4.8)
     if (f.id === 'bhullar') {
       p.cooldown = this.elapsed + .2
       p.frenzy = this.elapsed + 4
@@ -275,7 +324,7 @@ export class Game {
     this.elapsed += dt
     this.sparks=this.sparks.filter(s=>this.elapsed-s.at<.6)
     this.popups = this.popups.filter(p => p.expires > this.elapsed)
-    for (const p of this.players) p.ghost += (p.hp-p.ghost)*dt*4
+    for (const p of this.players) if(this.elapsed>=p.ghostAt) p.ghost += (p.hp-p.ghost)*dt*4
     if (this.cutUntil) {
       if (this.elapsed >= this.cutUntil) this.advance()
       return
@@ -283,6 +332,11 @@ export class Game {
     if (this.mode === 'story') {
       this.stageTime += delta
       if (this.stageTime >= 10) this.finishStory()
+      return
+    }
+    if(this.mode==='drop'){
+      this.stageTime+=dt
+      if(this.stageTime>=2.4) this.enter(this.course[this.stage])
       return
     }
     if (this.mode === 'draft') {
@@ -307,19 +361,71 @@ export class Game {
     }
     if(this.mode==='highway'){
       this.stageTime+=dt
-      this.racers.forEach((r,i)=>r.update(dt,this.stageTime,this.players[i],i===1&&this.local&&this.cpu))
-      if(this.racers.some(r=>r.distance>=finishDistance)) this.finishRound(Number(this.racers[1].finish<this.racers[0].finish))
+      const tripTimes=this.sprinters.map(runner=>runner.trip)
+      this.sprinters.forEach((runner,i)=>{
+        const coins=runner.coins
+        const lane=runner.lane
+        const before=runner.effectIndex
+        runner.update(dt,this.stageTime,this.players[i],this.local&&this.cpu&&i===1,this.sprinters[1-i])
+        if(before!==runner.effectIndex) sound('coin')
+        if(runner.coins>coins) this.impact(i,'coin')
+        if(runner.lane!==lane) this.impact(i,'lane')
+      })
+      this.sprinters.forEach((runner,i)=>{if(runner.trip>tripTimes[i]) this.impact(i,'crash')})
+      if(this.stageTime>=sprintDuration){
+        const [a,b]=this.sprinters
+        this.finishRound(Number(b.score>a.score || b.score===a.score&&b.distance>a.distance))
+      }
+      return
+    }
+    if(this.mode==='blitz'){
+      this.stageTime+=dt
+      if(this.local&&this.cpu&&this.stageTime>5&&Math.floor(this.stageTime/2)>Math.floor((this.stageTime-dt)/2)){
+        const tiles=this.players[1].tiles
+        const index=tiles.findIndex((tile,i)=>tile!==i)
+        if(index>=0){
+          this.signal(1,{type:'tile',index})
+          this.signal(1,{type:'tile',index:tiles.indexOf(index)})
+        }
+      }
+      if(this.stageTime>=30&&!this.cutUntil){
+        const a=puzzleAccuracy(this.players[0].tiles),b=puzzleAccuracy(this.players[1].tiles)
+        this.finishRound(a===b?-1:Number(b>a))
+      }
       return
     }
     if(this.mode!=='ring' && this.mode!=='roof') return
     if(this.elapsed<this.impactUntil) return
     this.stageTime+=dt
+    this.clash*=Math.pow(.5,dt)
+    if(this.mode==='roof' && Math.hypot(this.players[0].x-this.players[1].x,this.players[0].z-this.players[1].z)<1.55){
+      const beat=this.onBeat
+      this.players.forEach((p,i)=>{
+        if(p.tap.delete('attack')&&this.elapsed>=p.stun){
+          p.move='push'
+          p.until=this.elapsed+.27
+          this.clash+=(i===0?1:-1)*(beat?2.15:1)
+          if(beat) this.impact(i,'rhythm')
+        }
+      })
+      if(Math.abs(this.clash)>=3.5){
+        const winner=this.clash>0?0:1
+        this.popup('SHOCKWAVE!',this.players[winner].x,2.8,'#ffd600')
+        this.hit(winner,1-winner,18,true,9)
+        this.clash=0
+      }
+    }
+    if(this.stageTime>=45){
+      const score=this.players.map(p=>this.mode==='roof'?p.hp-(Math.abs(p.x)+Math.abs(p.z))*4:p.hp)
+      this.finishRound(Number(score[1]>score[0]))
+      return
+    }
     if (this.stageTime >= this.eventAt) {
       this.event = events[this.eventIndex++ % events.length]
       this.eventAt += 15
       this.eventUntil = this.elapsed + 3.4
       sound('horn')
-      if (this.event === events[0]) for (const p of this.players) { p.vx += Math.sign(p.x || 1)*2; p.move = 'runtoroll'; p.until = this.elapsed+.42 }
+      if (this.event === events[0]) this.players.forEach((p,i)=>{p.vx+=Math.sign(p.x || 1)*2;p.move='runtoroll';p.until=this.elapsed+.42;this.impact(i,'hazard')})
       if (this.event === events[1]) {
         for (const p of this.players) p.hyper = Math.min(100,p.hyper+18)
         this.hazards.push({x:-4,z:0,owner:-1,at:this.elapsed+.4,expires:this.elapsed+3.2,name:'ticket',color:'#ffd600',velocity:2.6})
@@ -341,7 +447,7 @@ export class Game {
       const z = canMove ? Number(p.input.has('down'))-Number(p.input.has('up')) : 0
       p.guard=canMove && p.y<.05 && p.guardMeter>0 && p.input.has('guard')
       if(!p.input.has('guard')) p.guardMeter=Math.min(100,p.guardMeter+dt*39)
-      const speed = (2.6 + fighters[p.fighter].stats[2]/85) * (p.guard ? .48 : 1) * (p.perk === 2 ? 1.16 : 1)
+      const speed = (2.6 + fighters[p.fighter].stats[2]/85) * (p.guard ? .48 : 1) * (p.frenzy>this.elapsed?1.5:1) * (p.perk === 2 ? 1.16 : 1)
       const other = this.players[1-i]
       const nx = p.x+x*speed*dt
       const nz = p.z+z*speed*dt

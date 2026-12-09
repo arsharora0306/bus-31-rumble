@@ -1,66 +1,15 @@
 import type { Action } from './net'
 
-export const modes=['ring','highway','hunt','roof'] as const
+export const tour=['ring','highway','blitz','roof'] as const
+export const modes=[...tour,'hunt'] as const
 export type MatchMode=typeof modes[number]
 export type Playlist='tour'|MatchMode
 export const gadgets=['SMOKE','DECOY','BOOST'] as const
 export type Gadget=typeof gadgets[number]
 export type Rules={playlist:Playlist, huntSeconds:30|45|60, gadget:Gadget}
 export const defaultRules:Rules={playlist:'tour',huntSeconds:45,gadget:'SMOKE'}
-export const finishDistance=2500
 type Inputs={input:Set<Action>,tap:Set<Action>}
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
-
-export function trackCurve(distance:number) {
-  return Math.sin(distance/230)*.72+Math.sin(distance/87)*.22
-}
-export function traffic(index:number) {
-  return {distance:130+index*72+(index%3)*9,lane:[-1.05,0,1.05][(index*7+(index>>2))%3], kind:index%4===0?'barrier':'traffic'}
-}
-export class Racer {
-  distance=0
-  speed=0
-  steer=0
-  lean=0
-  boost=60
-  boosting=false
-  drifting=false
-  crash=0
-  marker=-1
-  finish=Infinity
-
-  update(dt:number,time:number,controls:Inputs,ai:boolean) {
-    if(this.finish!==Infinity) return
-    const next=traffic(Math.max(0,this.marker+1))
-    const danger=next.distance-this.distance
-    const aiSteer=danger>6 && danger<105 ? (next.lane>=0?-1:1) : trackCurve(this.distance)*.5
-    const held=(action:Action)=>controls.input.has(action)||controls.tap.has(action)
-    const steer=ai ? clamp((aiSteer-this.steer)*3,-1,1) : Number(held('right'))-Number(held('left'))
-    const brake=held('down')
-    this.drifting=!ai && held('guard') && Math.abs(steer)>.15
-    this.boosting=this.boost>1 && (ai ? Math.sin(time*.65)>.78 : held('special'))
-    this.boost=clamp(this.boost+(this.boosting?-33:this.drifting?25:6)*dt,0,100)
-    this.lean+=(steer-this.lean)*Math.min(1,dt*9)
-    this.steer=clamp(this.steer+(steer*(this.drifting?2.8:1.85)-trackCurve(this.distance)*.33)*dt,-1.57,1.57)
-    this.crash=Math.max(0,this.crash-dt)
-    const max=brake ? 38 : this.boosting ? 158 : held('up') || ai ? 110 : 97
-    this.speed+=(max-this.speed)*dt*(this.crash?.8:1.7)
-    const previous=this.distance
-    this.distance+=Math.max(0,this.speed)*dt
-    const from=Math.max(0,Math.floor((previous-151)/72))
-    const to=Math.max(from,Math.floor((this.distance-120)/72))
-    for(let i=from;i<=to;i++){
-      const obstacle=traffic(i)
-      if(i>this.marker && previous<obstacle.distance && this.distance>=obstacle.distance){
-        this.marker=i
-        if(Math.abs(this.steer-obstacle.lane)<.39){this.speed*=.42;this.crash=.7;this.boost=Math.max(0,this.boost-16)}
-        else if(Math.abs(this.steer-obstacle.lane)<.74) this.boost=Math.min(100,this.boost+11)
-      }
-    }
-    controls.tap.clear()
-    if(this.distance>=finishDistance) this.finish=time-dt+(finishDistance-previous)/Math.max(1,this.speed)
-  }
-}
 
 export const compound={width:16,height:10}
 export const cover=[

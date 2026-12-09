@@ -1,5 +1,4 @@
-import type { CSSProperties } from 'react'
-import { compound, cover, finishDistance, gadgets, modes, trackCurve, traffic, type Playlist, type Rules } from './arcade'
+import { compound, cover, gadgets, modes, type Playlist, type Rules } from './arcade'
 import { fighters, stages } from './assets'
 import type { Game } from './game'
 import { theme } from './ui'
@@ -15,7 +14,7 @@ export function RoomRules({rules,onChange}:{rules:Rules,onChange:(rules:Rules)=>
         <span>{stage?.icon??'✦'}</span><strong>{stage?.name??'Route Tour'}</strong><small>{stage?.sub??'ALL FOUR EVENTS'}</small>
       </button>
     })}</div>
-    {(rules.playlist==='tour'||rules.playlist==='hunt') && <div className="room-options">
+    {rules.playlist==='hunt' && <div className="room-options">
       <label>Hunt heat timer<select value={rules.huntSeconds} onChange={e=>onChange({...rules,huntSeconds:Number(e.target.value) as Rules['huntSeconds']})}>
         {[30,45,60].map(seconds=><option key={seconds} value={seconds}>{seconds} sec</option>)}
       </select></label>
@@ -25,35 +24,6 @@ export function RoomRules({rules,onChange}:{rules:Rules,onChange:(rules:Rules)=>
       <p>Two heats. Swap roles. Land five neon tags before time runs out.</p>
     </div>}
   </section>
-}
-
-export function HighwayStage({game}:{game:Game}) {
-  return <div className="street-race">{game.racers.map((car,seat)=>{
-    const bend=trackCurve(car.distance)
-    const first=Math.max(0,Math.floor((car.distance-150)/72))
-    const obstacles=Array.from({length:7},(_,i)=>traffic(first+i)).filter(o=>o.distance>car.distance)
-    const percent=Math.min(100,car.distance/finishDistance*100)
-    const other=game.racers[1-seat]
-    const order=car.distance===other.distance?'EVEN':car.distance>other.distance?'LEADING':'CHASING'
-    const vars={...theme(colors[seat]),'--bend':bend,'--lean':car.lean,'--steer':car.steer,'--speed':car.speed,'--phase':car.distance%48} as CSSProperties
-    return <div className={'race-view'+(car.boosting?' nitro':'')+(car.drifting?' drift':'')+(car.crash?' crashed':'')} style={vars} key={seat}>
-      <div className="race-horizon"/><div className="tarmac"/><div className="speed-streaks"/>
-      <div className="race-instruments"><div><small>{order}</small><strong>{fighters[game.players[seat].fighter].name}</strong></div>
-      <div><strong>{Math.round(car.speed*2.2)}</strong><small>KM/H</small></div></div>
-      {obstacles.map(o=>{
-        const depth=Math.max(0,1-(o.distance-car.distance)/400)
-        return <div aria-hidden="true" key={o.distance} className={'race-obstacle '+o.kind}
-          style={{left:(50+o.lane*(5+depth*19)+bend*(1-depth)*18)+'%',top:(37+depth*48)+'%',scale:.13+depth*.92}}/>
-      })}
-      <div className="car-shell" aria-hidden="true">
-        <i className="car-tire left"/><i className="car-tire right"/><i className="car-spoiler"/>
-        <i className="car-glass"/><i className="car-body"/><i className="car-tail"/>
-        <i className="car-pipe left"/><i className="car-pipe right"/>
-      </div>
-      <div className="race-gauges"><span>BOOST <b>{Math.round(car.boost)}%</b></span><progress value={car.boost} max={100}/>
-        <span>TO CHITKARA <b>{Math.round(percent)}%</b></span><progress value={percent} max={100}/></div>
-    </div>
-  })}</div>
 }
 
 export function HuntStage({game}:{game:Game}) {

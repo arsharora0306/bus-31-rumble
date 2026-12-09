@@ -21,7 +21,7 @@ function loadRoute<T>(load:()=>Promise<T>){
 const Host = lazy(loadRoute(()=>import('./host').then(module=>({default:module.Host}))))
 const Landing = lazy(loadRoute(()=>import('./landing').then(module=>({default:module.Landing}))))
 
-const stops=['KHARAR','RAJPURA','CHITKARA']
+const stops=['CHANDIGARH','KHARAR','RAJPURA','CHITKARA']
 class RouteBoundary extends Component<{children:ReactNode},{failed:boolean}> {
   state={failed:false}
   static getDerivedStateFromError(){return {failed:true}}

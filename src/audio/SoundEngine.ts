@@ -23,8 +23,15 @@ function tone(f: number, end: number, length: number, type: OscillatorType, volu
   oscillator.stop(time + length)
 }
 export function sound(kind: 'hit'|'special'|'horn'|'coin'|'zap'|'engine', fighter = 0) {
-  if (kind === 'hit') tone(110, 28, .19, 'triangle', .32)
+  if (kind === 'hit') tone(110, 35, .19, 'triangle', .32)
   if (kind === 'special') {
+    if(fighter===1 && !muted && context?.state==='running' && typeof speechSynthesis!=='undefined'){
+      const cue=new SpeechSynthesisUtterance('Tappu Tappu!')
+      cue.rate=1.3
+      cue.volume=.48
+      speechSynthesis.speak(cue)
+    }
+    if(fighter===9) for(let i=0;i<4;i++) tone(115,39,.12,'triangle',.18,i*.105)
     tone(240 + fighter * 43, 65 + fighter * 12, .42, 'sawtooth', .12)
     tone(440 + fighter * 22, 320 + fighter * 11, .23, 'triangle', .16, .08)
   }
@@ -43,7 +50,8 @@ export function music(on: boolean) {
   let step = 0
   beat = setInterval(() => {
     tone(91, 33, .19, 'sine', .19)
-    tone(step++ % 4 === 2 ? 215 : 116, 41, .055, 'triangle', .07, .228)
+    tone(step % 4 === 2 ? 215 : 116, 41, .055, 'triangle', .07, .228)
+    tone([261.63,311.13,233.08,196][step++%4],177,.16,'square',.025,.115)
   }, 60000 / 132)
 }
 export function toggleSound() {
