@@ -1,22 +1,15 @@
 import { fighters, type Move } from './assets'
+import { Hunt, Racer, defaultRules, finishDistance, modes, type MatchMode, type Rules } from './arcade'
 import { sound } from './audio'
 import type { Action, Crowd, Mode, Signal } from './net'
 
 export const perks = ['IRON TICKET', 'EXTRA CHAI', 'EXPRESS LANE']
 const events = ['SPEED BREAKER!', 'TICKET CHECKER RAID!', 'CHAI SPILL!']
 const specialEffects = ['✷','♥ 🍦','➰','⟲','☣','🍌 🎧','🍾','🍃','✹','🐎']
-const makePuzzle = () => {
-  const tiles = Array.from({length:9}, (_, i) => i)
-  for (let i = 8; i > 0; --i) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[tiles[i], tiles[j]] = [tiles[j], tiles[i]]
-  }
-  return tiles.every((v,i) => v === i) ? [1,0,2,3,4,5,6,7,8] : tiles
-}
 const makePlayer = (index: number) => ({
-  fighter:index ? 1 : 0, hp:100, ghost:100, hyper:0, x:index ? 1.65 : -1.65, z:0, lane:1, coins:0,
-  move:'idle' as Move, until:0, cooldown:0, stun:0, vx:0, guard:false, tiles:makePuzzle(), selected:-1,
-  perk:-1, draft:-1, laneAt:0, input:new Set<Action>(), tap:new Set<Action>(), rhythm:0, frenzy:0,
+  fighter:index ? 1 : 0, hp:100, ghost:100, hyper:0, x:index ? 1.65 : -1.65, z:0, y:0, vy:0, vz:0, combo:0, comboUntil:0, guardAt:-10, guardMeter:100,
+  move:'idle' as Move, until:0, cooldown:0, stun:0, vx:0, guard:false,
+  perk:-1, draft:-1, input:new Set<Action>(), tap:new Set<Action>(), rhythm:0, frenzy:0,
 })
 type Player = ReturnType<typeof makePlayer>
 function readStreak(key:string) {
@@ -31,6 +24,13 @@ export type Impact = (seat:0|1, heavy:boolean) => void
 
 export class Game {
   mode: Mode = 'lobby'
+  rules:Rules={...defaultRules}
+  course:MatchMode[]=[...modes]
+  racers=[new Racer(),new Racer()]
+  hunt=new Hunt(0)
+  huntHeat=0
+  huntScores=[0,0]
+  sparks:{id:number,x:number,y:number,z:number,at:number,color:string,heavy:boolean}[]=[]
   players = [makePlayer(0), makePlayer(1)]
   rounds = [0,0]
   stages: number[] = []
@@ -65,6 +65,9 @@ export class Game {
     this.winner = -1
     this.rounds = [0,0]
     this.stages = []
+    this.course=this.rules.playlist==='tour'?[...modes]:[this.rules.playlist]
+    this.huntHeat=0
+    this.huntScores=[0,0]
     this.eventIndex = 0
     this.crowdAt = 0
     this.players.forEach(p => { p.perk = -1 })
@@ -81,41 +84,33 @@ export class Game {
     this.nextRound = -1
     this.hazards = []
     this.popups = []
-    const tiles = makePuzzle()
+    this.sparks=[]
+    if(mode==='highway') this.racers=[new Racer(),new Racer()]
+    if(mode==='hunt') this.hunt=new Hunt(this.huntHeat)
     this.players.forEach((p,i) => {
       Object.assign(p, {hp:100, ghost:100, hyper:mode === 'roof' ? 30 : 0, x:i ? 1.65 : -1.65, z:0,
-        lane:1, coins:0, move:'idle', until:0, cooldown:0, stun:0, vx:0, guard:false,
-        tiles:[...tiles], selected:-1, draft:-1, rhythm:0, laneAt:0})
+        y:0, vy:0, vz:0, combo:0, comboUntil:0, guardAt:-10, guardMeter:100, move:'idle', until:0, cooldown:0, stun:0, vx:0, guard:false,
+        draft:-1, rhythm:0})
       p.input.clear()
       p.tap.clear()
       p.frenzy=0
     })
   }
-  finishStory() { if (this.mode === 'story') this.enter('ring', 0) }
+  finishStory() { if (this.mode === 'story') this.enter(this.course[0],0) }
   popup(text:string, x:number, y:number, color:string) {
     this.popups.push({id:++this.nextId,text,x,y,color,expires:this.elapsed + 1.45})
   }
   signal(i:number, s:Signal) {
     const p = this.players[i]
     if (s.type === 'pick' && this.mode === 'lobby' && fighters[s.index]) p.fighter = s.index
-    if (s.type === 'input' && !this.cutUntil && (this.mode==='ring' || this.mode==='roof' || this.mode==='highway')) {
+    if (s.type === 'input' && !this.cutUntil && (this.mode==='ring' || this.mode==='roof' || this.mode==='highway' || this.mode==='hunt')) {
       if (s.pressed) {
-        if (!p.input.has(s.action)) p.tap.add(s.action)
+        if (!p.input.has(s.action)) {
+          p.tap.add(s.action)
+          if(s.action==='guard') p.guardAt=this.elapsed
+        }
         p.input.add(s.action)
       } else p.input.delete(s.action)
-    }
-    if (s.type === 'tile' && this.mode === 'puzzle' && !this.cutUntil && Number.isInteger(s.index) && s.index >= 0 && s.index < 9) {
-      if (p.selected === -1) p.selected = s.index
-      else {
-        ;[p.tiles[p.selected],p.tiles[s.index]] = [p.tiles[s.index],p.tiles[p.selected]]
-        p.selected = -1
-        if (p.tiles.every((value,index) => value === index)) {
-          sound('zap')
-          this.shakeUntil = this.elapsed + .7
-          this.popup('PUZZLE SOLVED ⚡', 0, 2.6, '#00f5ff')
-          this.finishRound(i)
-        }
-      }
     }
     if (s.type === 'perk' && this.mode === 'draft' && perks[s.index] && p.draft === -1) {
       p.draft = s.index
@@ -132,7 +127,7 @@ export class Game {
   }
   resumeDraft() {
     if (this.mode !== 'draft') return
-    this.enter(this.stage === 0 ? 'ring' : 'roof')
+    this.enter(this.course[this.stage])
   }
   crowd(item:Crowd) {
     if (this.elapsed < this.crowdAt) return
@@ -149,27 +144,37 @@ export class Game {
     this.rounds[i]++
     this.nextRound = i
     this.cutUntil = this.elapsed + 1.65
-    this.banner = this.mode === 'puzzle' ? 'LIGHTNING SOLVE!' : this.mode === 'highway' ? 'FINISH LINE!' : this.mode === 'roof' ? 'RING OUT!' : 'K.O.!'
+    this.banner = this.mode === 'hunt' ? (i===this.hunt.seeker?'SEEKER WINS HEAT!':'HIDER ESCAPES!') : this.mode === 'highway' ? 'FINISH LINE!' : this.mode === 'roof' ? 'RING OUT!' : 'K.O.!'
     this.bannerUntil = this.cutUntil
     this.impact((1-i) as 0|1, true)
   }
   advance() {
     const i = this.nextRound
-    const target = [2,1,1,3][this.stage]
-    if (this.rounds[i] < target) {
+    const mode=this.course[this.stage]
+    const target=mode==='ring'?2:mode==='roof'?3:1
+    if(mode==='hunt' && this.huntHeat===0){
+      this.huntHeat=1
+      this.enter('hunt')
+      return
+    }
+    if(this.rounds[i]<target){
       this.enter('draft')
       return
     }
-    this.stages.push(i)
-    this.rounds = [0,0]
-    if (this.stage < 3) {
-      const next = this.stage + 1
-      this.enter((['ring','highway','puzzle','roof'] as const)[next], next)
+    let stageWinner=i
+    if(mode==='hunt' && this.rounds[0]===this.rounds[1]){
+      stageWinner=this.huntScores[0]===this.huntScores[1] ? -1 : Number(this.huntScores[1]>this.huntScores[0])
+    }
+    this.stages.push(stageWinner)
+    this.rounds=[0,0]
+    if(this.stage+1<this.course.length){
+      const next=this.stage+1
+      this.enter(this.course[next],next)
       return
     }
     const totals = [this.stages.filter(s => s === 0).length, this.stages.filter(s => s === 1).length]
-    this.winner = totals[0] === totals[1] ? i : Number(totals[1] > totals[0])
-    this.streak = this.winner === 0 ? this.streak + 1 : 0
+    this.winner=totals[0]===totals[1] ? (this.stages.filter(seat=>seat>=0).at(-1)??-1) : Number(totals[1]>totals[0])
+    if(this.winner>=0) this.streak=this.winner===0 ? this.streak+1 : 0
     this.best = Math.max(this.best, this.streak)
     try {
       localStorage.setItem('bus31:streak', String(this.streak))
@@ -179,13 +184,44 @@ export class Game {
   }
   hit(source:number, target:number, damage:number, heavy:boolean, shove:number) {
     const p = this.players[target]
-    if (p.guard && !heavy) { damage *= .32; shove *= .3 }
+    const attacker=this.players[source]
+    if(attacker && p.guard && !heavy && this.elapsed-p.guardAt<.16){
+      attacker.stun=this.elapsed+.65
+      attacker.combo=0
+      p.hyper=Math.min(100,p.hyper+20)
+      this.popup('PARRY!',p.x,2.75,'#00f5ff')
+      this.impactUntil=this.elapsed+.12
+      return
+    }
+    if(p.guard){
+      p.guardMeter=Math.max(0,p.guardMeter-(heavy?58:34))
+      if(p.guardMeter===0){
+        p.stun=this.elapsed+.9
+        this.popup('GUARD BREAK!',p.x,2.7,'#ff1744')
+        heavy=true
+      } else {
+        damage*=.25
+        shove*=.25
+      }
+    }
+    if(attacker && (!p.guard || heavy)){
+      attacker.combo=this.elapsed<attacker.comboUntil?attacker.combo+1:1
+      attacker.comboUntil=this.elapsed+1.45
+      damage*=Math.min(1.45,1+(attacker.combo-1)*.09)
+    }
+    p.combo=0
     p.hp = Math.max(0,p.hp-damage)
     p.hyper = Math.min(100,p.hyper + damage * .8)
     p.move = 'hit'
     p.until = this.elapsed + .29
     p.stun = Math.max(p.stun,this.elapsed + (heavy ? .38 : .16))
-    p.vx += shove * (source < 0 ? Math.sign(p.x || 1) : Math.sign(p.x - this.players[source].x || 1))
+    const dx=attacker ? p.x-attacker.x : p.x
+    const dz=attacker ? p.z-attacker.z : p.z
+    const length=Math.hypot(dx,dz)||1
+    p.vx+=shove*dx/length
+    p.vz+=shove*dz/length
+    if((heavy && !p.guard) || p.y>.06) p.vy=Math.max(p.vy,heavy?5.5:3.9)
+    this.sparks.push({id:++this.nextId,x:p.x,y:p.y+1.2,z:p.z,at:this.elapsed,color:heavy?'#ffd600':'#00f5ff',heavy})
     this.impactUntil = this.elapsed + (heavy ? .105 : .045)
     this.shakeUntil = this.elapsed + (heavy ? .38 : .2)
     this.popup('-' + Math.ceil(damage),p.x,2.35,heavy ? '#ffd600' : '#fff')
@@ -213,7 +249,9 @@ export class Game {
       } else p.hyper = Math.min(100,p.hyper+3)
       return
     }
-    p.hyper -= 35
+    const superMove=p.hyper>=95
+    p.hyper-=superMove?95:35
+    if(superMove) this.popup('SUPER FINISHER!',p.x,3.25,'#ff1744')
     sound('special',p.fighter)
     this.popup(specialEffects[p.fighter]+' '+f.special.toUpperCase(),p.x,2.8,f.color)
     const direction = Math.sign(enemy.x-p.x || 1)
@@ -228,13 +266,14 @@ export class Game {
     }
     if (distance < (f.id === 'harshit' || f.id === 'kavya' ? 3.05 : 2.15)) {
       const dmg = (f.id === 'arsh' ? 16.5 * 1.4 : f.id === 'paras' ? 24 : 21)
-      this.hit(i,1-i,dmg,true,roof ? (onBeat ? 10 : 7) : 3.2)
+      this.hit(i,1-i,dmg*(superMove?1.8:1),true,roof ? (onBeat ? 10 : 7) : superMove?6:3.2)
       if (f.id === 'inder' || f.id === 'paras') enemy.stun = this.elapsed + .85
     }
   }
   tick(delta:number) {
     const dt = Math.min(delta,.05)
     this.elapsed += dt
+    this.sparks=this.sparks.filter(s=>this.elapsed-s.at<.6)
     this.popups = this.popups.filter(p => p.expires > this.elapsed)
     for (const p of this.players) p.ghost += (p.hp-p.ghost)*dt*4
     if (this.cutUntil) {
@@ -252,45 +291,29 @@ export class Game {
       if (this.stageTime > 12) this.resumeDraft()
       return
     }
-    if (this.mode === 'puzzle') {
-      this.stageTime += dt
-      if (this.local && this.cpu && this.stageTime > 8 && Math.floor(this.stageTime*1.25) > Math.floor((this.stageTime-dt)*1.25)) {
-        const p = this.players[1]
-        const idx = p.tiles.findIndex((v,i) => v !== i)
-        if (idx !== -1) {
-          const correct = p.tiles.indexOf(idx)
-          this.signal(1,{type:'tile',index:idx})
-          this.signal(1,{type:'tile',index:correct})
-        }
+    if(this.mode==='hunt'){
+      this.stageTime+=dt
+      const previousBeam=this.hunt.beam
+      this.hunt.update(dt,this.stageTime,this.players,this.rules,this.local&&this.cpu)
+      this.players.forEach(p=>p.tap.clear())
+      const seeker=this.hunt.seeker
+      if(this.hunt.beam && this.hunt.beam!==previousBeam) sound('zap')
+      const tags=this.hunt.players[seeker].tags
+      if(tags>=5 || this.stageTime>=this.rules.huntSeconds){
+        this.huntScores[seeker]=tags+(tags>=5?(this.rules.huntSeconds-this.stageTime)/100:0)
+        this.finishRound(tags>=5?seeker:1-seeker)
       }
       return
     }
-    if (this.mode !== 'ring' && this.mode !== 'roof' && this.mode !== 'highway') return
-    if (this.elapsed < this.impactUntil) return
-    this.stageTime += dt
-    if (this.mode === 'highway') {
-      this.players.forEach((p,i) => {
-        if (this.elapsed > p.laneAt) {
-          const right=p.input.has('right') || p.tap.delete('right')
-          const left=p.input.has('left') || p.tap.delete('left')
-          if (left || right) {
-            p.lane = Math.max(0,Math.min(2,p.lane+Number(right)-Number(left)))
-            p.laneAt = this.elapsed + .22
-            p.tap.delete('left')
-            p.tap.delete('right')
-          }
-          if (i === 1 && this.local && this.cpu) p.lane = Math.floor(this.stageTime*1.45) % 3
-        }
-        const speed = 1.45
-        const index = Math.floor(this.stageTime*speed)
-        if (index > Math.floor((this.stageTime-dt)*speed) && p.lane === coinLane(index,i)) {
-          p.coins++
-          sound('coin')
-        }
-      })
-      if (this.stageTime >= 25 && this.players[0].coins !== this.players[1].coins) this.finishRound(Number(this.players[1].coins > this.players[0].coins))
+    if(this.mode==='highway'){
+      this.stageTime+=dt
+      this.racers.forEach((r,i)=>r.update(dt,this.stageTime,this.players[i],i===1&&this.local&&this.cpu))
+      if(this.racers.some(r=>r.distance>=finishDistance)) this.finishRound(Number(this.racers[1].finish<this.racers[0].finish))
       return
     }
+    if(this.mode!=='ring' && this.mode!=='roof') return
+    if(this.elapsed<this.impactUntil) return
+    this.stageTime+=dt
     if (this.stageTime >= this.eventAt) {
       this.event = events[this.eventIndex++ % events.length]
       this.eventAt += 15
@@ -316,20 +339,27 @@ export class Game {
       const canMove = this.elapsed > p.stun
       const x = canMove ? Number(p.input.has('right'))-Number(p.input.has('left')) : 0
       const z = canMove ? Number(p.input.has('down'))-Number(p.input.has('up')) : 0
-      p.guard = canMove && p.input.has('guard')
+      p.guard=canMove && p.y<.05 && p.guardMeter>0 && p.input.has('guard')
+      if(!p.input.has('guard')) p.guardMeter=Math.min(100,p.guardMeter+dt*39)
       const speed = (2.6 + fighters[p.fighter].stats[2]/85) * (p.guard ? .48 : 1) * (p.perk === 2 ? 1.16 : 1)
       const other = this.players[1-i]
       const nx = p.x+x*speed*dt
       const nz = p.z+z*speed*dt
       if (Math.hypot(nx-other.x,nz-other.z) > .58 || Math.hypot(nx-other.x,nz-other.z) > Math.hypot(p.x-other.x,p.z-other.z)) { p.x = nx; p.z = nz }
       p.x += p.vx*dt
+      p.z+=p.vz*dt
       p.vx *= Math.pow(.07,dt)
+      p.vz *= Math.pow(.07,dt)
+      if(p.y>0 || p.vy>0){
+        p.y=Math.max(0,p.y+p.vy*dt)
+        p.vy=p.y===0?0:p.vy-16*dt
+      }
       if (this.mode === 'ring') {
         p.x = Math.max(-3.75,Math.min(3.75,p.x))
         p.z = Math.max(-2,Math.min(2,p.z))
       } else if (Math.abs(p.x)>3.75 || Math.abs(p.z)>1.95) this.finishRound(1-i)
       if (this.elapsed > p.until) p.move = x || z ? 'run' : 'idle'
-      if (canMove && this.elapsed > p.cooldown) {
+      if (canMove && p.y<.09 && this.elapsed > p.cooldown) {
         if ((p.input.has('special') || p.tap.has('special')) && p.hyper >= 35) this.attack(i,true)
         else if (p.input.has('attack') || p.tap.has('attack')) this.attack(i,false)
       }
@@ -348,4 +378,3 @@ export class Game {
     })
   }
 }
-export function coinLane(index:number, seat:number) { return ((index * 13 + (index >> 2) + seat*2) % 3 + 3) % 3 }

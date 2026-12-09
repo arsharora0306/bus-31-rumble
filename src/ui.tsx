@@ -28,16 +28,3 @@ export function FighterSelect({value,onPick,label}:{value:number,onPick:(index:n
     {fighters.map((f,i)=><option value={i} key={f.id}>{f.name} · {f.alias}</option>)}
   </select></label>
 }
-export function Puzzle({tiles,id,choose,selected=-1,label}: {tiles:number[],id:string,choose:(index:number)=>void,selected?:number,label:string}) {
-  const url=usePortrait(id)
-  const [internal,setInternal]=useState(-1)
-  const picked=selected===-2 ? internal : selected
-  useEffect(()=>{setInternal(-1)},[id])
-  return <div className="puzzle-grid" aria-label={label}>{tiles.map((value,i)=><button key={i} type="button"
-    className={picked===i?'selected':''}
-    onClick={()=>{ if(selected===-2) setInternal(picked===-1 ? i : -1);choose(i) }}
-    aria-label={'Tile '+(i+1)+', piece '+(value+1)}
-    style={url ? {backgroundImage:'url("'+url+'")',backgroundPosition:(value%3)*50+'% '+Math.floor(value/3)*50+'%'} : undefined}>
-      <span>{value+1}</span>
-    </button>)}</div>
-}

@@ -1,16 +1,15 @@
 import Peer, { util, type DataConnection } from 'peerjs'
-export type Mode = 'lobby'|'story'|'ring'|'highway'|'puzzle'|'roof'|'draft'|'victory'
+export type Mode = 'lobby'|'story'|'ring'|'highway'|'hunt'|'roof'|'draft'|'victory'
 export type Action = 'left'|'right'|'up'|'down'|'attack'|'special'|'guard'
 export type Seat = 0|1|'crowd'
 export type Crowd = 'samosa'|'chai'|'horn'|'fire'|'cheer'
 export type Signal =
   | {type:'heartbeat'}
   | {type:'input', action:Action, pressed:boolean}
-  | {type:'tile', index:number}
   | {type:'perk', index:number}
   | {type:'crowd', item:Crowd}
   | {type:'pick', index:number}
-export type RoomView = {mode:Mode, tiles?:number[], perks?:string[], fighter?:number, selected?:number, draft?:number}
+export type RoomView = {mode:Mode, perks?:string[], fighter?:number, role?:'seeker'|'hider', draft?:number}
 export type Reply = {type:'welcome', seat:Seat, token:string} | {type:'view', view:RoomView} | {type:'impact', heavy:boolean}
 export const actions: Action[] = ['left','right','up','down','attack','special','guard']
 export const crowdItems: Record<Crowd,string> = {samosa:'🥟',chai:'☕',horn:'📣',fire:'🔥',cheer:'🙌'}
@@ -135,17 +134,16 @@ export function sessionToken(room: string) {
   try { history.replaceState(null,'',location.pathname+location.search+'#rejoin='+token+'&room='+room) } catch { /* Continue the current connection. */ }
   return token
 }
-const modes:Mode[]=['lobby','story','ring','highway','puzzle','roof','draft','victory']
+const modes:Mode[]=['lobby','story','ring','highway','hunt','roof','draft','victory']
 export function validReply(raw:unknown):raw is Reply {
   if(!raw || typeof raw!=='object') return false
   const reply=raw as Reply
   if(reply.type==='welcome') return reply.seat===0 || reply.seat===1 || reply.seat==='crowd'
   if(reply.type==='impact') return typeof reply.heavy==='boolean'
   if(reply.type!=='view' || !reply.view || !modes.includes(reply.view.mode)) return false
-  const {fighter,tiles,perks,selected,draft}=reply.view
+  const {fighter,perks,role,draft}=reply.view
   return (fighter===undefined || Number.isInteger(fighter) && fighter>=0 && fighter<10)
-    && (tiles===undefined || Array.isArray(tiles) && tiles.length===9 && tiles.every(tile=>Number.isInteger(tile) && tile>=0 && tile<9) && new Set(tiles).size===9)
     && (perks===undefined || Array.isArray(perks) && perks.length===3 && perks.every(perk=>typeof perk==='string'))
-    && (selected===undefined || Number.isInteger(selected) && selected>=-1 && selected<9)
+    && (role===undefined || role==='seeker' || role==='hider')
     && (draft===undefined || Number.isInteger(draft) && draft>=-1 && draft<3)
 }

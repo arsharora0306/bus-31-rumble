@@ -306,13 +306,15 @@ function ArenaCamera({game}: {game:Game}) {
     const cut=game.cutUntil>0
     const story=game.mode==='story'
     const storyTime=game.stageTime
-    const tracking=cut && game.nextRound>=0 ? game.players[game.nextRound].x*.48 : 0
+    const middle=(game.players[0].x+game.players[1].x)*.5
+    const spread=Math.hypot(game.players[0].x-game.players[1].x,game.players[0].z-game.players[1].z)
+    const tracking=cut && game.nextRound>=0 ? game.players[game.nextRound].x*.65 : middle*.7
     const x=story ? Math.sin(storyTime*.55)*2.2 : tracking
-    const y=story ? (storyTime<3.3 ? 2.45 : 4.6) : cut ? 2.96 : 4.6
-    const z=story ? (storyTime<3.3 ? 5.1 : 10.4) : cut ? 6.9 : 10.7
+    const y=story ? (storyTime<3.3 ? 2.45 : 4.6) : cut ? 2.55 : 3.25
+    const z=story ? (storyTime<3.3 ? 5.1 : 10.4) : cut ? 5.85 : 6.95+Math.min(3,spread*.46)
     const shake=game.shakeUntil>game.elapsed ? Math.sin(clock.elapsedTime*86)*.14 : 0
     camera.position.lerp(new T.Vector3(x+shake,y+shake*.5,z),1-Math.exp(-dt*6))
-    camera.lookAt(tracking,.61,0)
+    camera.lookAt(tracking,story?.61:1.06,0)
   })
   return null
 }
@@ -324,14 +326,14 @@ function Combatant({seat,game}:{seat:number,game:Game}) {
     const opponent=game.players[1-seat]
     const time=game.mode==='story' ? game.stageTime : 0
     const jump=time>6.2 ? Math.max(0,Math.sin(Math.min(1,(time-6.2)/1.3)*Math.PI))*1.4 : 0
-    const target=new T.Vector3(p.x,jump,p.z)
+    const target=new T.Vector3(p.x,p.y+jump,p.z)
     const scale=game.cutUntil ? .22 : 1
     ref.current.position.lerp(target,1-Math.exp(-dt*19*scale))
-    ref.current.rotation.y=Math.atan2(opponent.x-p.x,opponent.z-p.z)*.73
+    ref.current.rotation.y=Math.atan2(opponent.x-p.x,opponent.z-p.z)*.79
   })
   const f=fighters[p.fighter]
   return <group ref={ref} position={[p.x,0,p.z]} visible={game.mode!=='story' || game.stageTime>5.85}>
-    <SceneBoundary key={f.id} fallback={<Fallback fighter={f} move={p.move}/>}><Avatar fighter={f} move={p.move} game={game} seat={seat}/></SceneBoundary>
+    <SceneBoundary key={f.id} fallback={<Fallback fighter={f} move={p.move}/>}><group scale={1.28}><Avatar fighter={f} move={p.move} game={game} seat={seat}/></group></SceneBoundary>
     <mesh rotation={[-Math.PI/2,0,0]} position={[0,.01,0]}><ringGeometry args={[.37,.4,35]}/><meshBasicMaterial color={seat ? '#00f5ff':'#ff1744'}/></mesh>
     {p.guard && <mesh position={[0,1,0]}><sphereGeometry args={[.69,20,12]}/><meshBasicMaterial color={f.color} transparent opacity={.17} wireframe/></mesh>}
   </group>
@@ -344,6 +346,31 @@ function ArenaFallback({game}:{game:Game}) {
     </div>)}
   </div>
 }
+function FootworkDust({game}:{game:Game}) {
+  return <>{game.players.flatMap((player,seat)=>{
+    if(player.y>.1 || (player.move!=='run'&&Math.hypot(player.vx,player.vz)<1.3)) return []
+    return Array.from({length:4},(_,i)=>{
+      const age=(game.elapsed*4+i/4)%1
+      const side=seat===0?-1:1
+      return <mesh key={seat*4+i} position={[player.x+side*age*.7,.02,player.z+(i-1.5)*.17]} rotation={[-Math.PI/2,0,0]} scale={.2+age*.55}>
+        <circleGeometry args={[.35,12]}/><meshBasicMaterial color="#d6b8c8" opacity={(1-age)*.23} transparent depthWrite={false}/>
+      </mesh>
+    })
+  })}</>
+}
+function ImpactSparks({game}:{game:Game}) {
+  return <>{game.sparks.flatMap(spark=>{
+    const age=game.elapsed-spark.at
+    return Array.from({length:spark.heavy?13:7},(_,i)=>{
+      const angle=i*2.399
+      const spread=age*(2.3+i%3)
+      return <mesh key={spark.id+':'+i} position={[spark.x+Math.cos(angle)*spread,spark.y+Math.sin(angle)*spread-age*age,spark.z+(i%3-1)*spread*.5]} rotation={[0,0,angle]} scale={Math.max(.01,1-age/.6)}>
+        <boxGeometry args={[spark.heavy?.34:.22,.035,.04]}/>
+        <meshBasicMaterial color={i%3?spark.color:'#fff'} transparent opacity={Math.max(0,1-age/.6)}/>
+      </mesh>
+    })
+  })}</>
+}
 export function ArenaScene({game}:{game:Game}) {
   const flash=game.mode==='story' && game.stageTime>3.22 && game.stageTime<3.65
   const roof=game.mode==='roof'
@@ -354,7 +381,7 @@ export function ArenaScene({game}:{game:Game}) {
     <gridHelper args={[65,52,'#8f345a','#39203d']} position={[0,-2.8,0]}/>
     <ArenaCamera game={game}/>
     <Ring key={game.mode} roof={roof} story={game.mode==='story'} clock={game.stageTime}/>
-    <Combatant seat={0} game={game}/><Combatant seat={1} game={game}/>
+    <Combatant seat={0} game={game}/><Combatant seat={1} game={game}/><FootworkDust game={game}/><ImpactSparks game={game}/>
     {game.hazards.map((h,i)=><mesh key={i} position={[h.x,h.velocity ? .77 : .035,h.z]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[h.velocity ? .26 : .52,24]}/><meshBasicMaterial color={h.color} transparent opacity={.76}/></mesh>)}
     {!economical() && <EffectComposer multisampling={0}><Bloom intensity={.43} luminanceThreshold={.73} mipmapBlur/></EffectComposer>}
   </Scene>

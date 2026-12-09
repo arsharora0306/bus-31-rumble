@@ -76,7 +76,7 @@ export async function preload(progress: (n: number) => void) {
 }
 export const stages = [
   {name:'BUS RING BRAWL', sub:'BEST OF 3 · WWE RULES', color:'#ff1744', icon:'✷'},
-  {name:'HIGHWAY COIN RUSH', sub:'SPLIT SCREEN · 25 SECONDS', color:'#ffd600', icon:'◈'},
-  {name:'FACE PUZZLE BLITZ', sub:'3×3 · FIRST SOLVE WINS', color:'#00f5ff', icon:'▦'},
+  {name:'HIGHWAY MAYHEM', sub:'STREET RACE · 2.5 KM', color:'#ffd600', icon:'◈'},
+  {name:'SHOOT & HIDE', sub:'NEON TAG · TWO HEATS', color:'#00f5ff', icon:'◎'},
   {name:'BUS ROOF SUMO', sub:'BEST OF 5 · RHYTHM OVERDRIVE', color:'#ccff00', icon:'↯'},
 ] as const

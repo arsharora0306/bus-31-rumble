@@ -10,7 +10,15 @@ npm run dev
 npm run build
 ```
 
-For a phone playtest with just the host screen, open `/host` and select **Solo / Local Test Mode**. The two-local-player toggle swaps the CPU for a second keyboard player. Player 1 uses WASD, F to hit, G for Hyper, and H to guard. Player 2 uses the arrow keys, J to hit, K for Hyper, and L to guard.
+Open `/host` and choose **Route Tour** or a single event. Use **Solo / Local Test Mode** to play against the CPU. Enable **Two local players** for a shared keyboard. Phones show controls for the current event.
+
+| Event | Controls and scoring |
+|---|---|
+| Bus Ring Brawl / Bus Roof Sumo | Move, hit, tap guard to parry, or hold guard to block until it breaks. Hyper becomes a Super at 95%. In Roof Sumo, push rivals off the roof. |
+| Highway Mayhem | Steer and dodge traffic. Hold accelerate for more speed, brake to slow down, and drift while steering to refill boost. First to finish 2.5 km wins. |
+| Shoot & Hide | Seekers fire short-range neon tags automatically aimed at the hider. Props block tags. Hiders can move in stealth or deploy their selected loadout. Roles swap after the first heat. Five tags win a heat for the seeker. Survive the clock to win as hider. Split heats are decided by tags and then time remaining on a successful capture. Equal scores draw. |
+
+Player 1 uses WASD and F/G/H for the three action buttons. Player 2 uses arrows and J/K/L. The arena lists the current mapping.
 
 ## Deploy and play
 
