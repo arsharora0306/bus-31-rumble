@@ -1,0 +1,3 @@
+/host /index.html 200
+/play /index.html 200
+/play/* /index.html 200
