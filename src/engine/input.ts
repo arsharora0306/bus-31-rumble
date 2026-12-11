@@ -1,8 +1,8 @@
-import { type Action, type Game, type Seat } from './game'
+import { type Action, type Game, type Seat } from './combat'
 
 export type InputMethod = 'keyboard'|'touch'|'gamepad'
-const first:Record<string,Action>={KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',KeyF:'light',KeyG:'heavy',KeyH:'block',KeyJ:'special'}
-const second:Record<string,Action>={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',KeyU:'light',KeyI:'heavy',KeyO:'block',KeyP:'special'}
+const first:Record<string,Action>={KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',KeyF:'light',KeyG:'heavy',KeyH:'block',KeyR:'special'}
+const second:Record<string,Action>={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',KeyJ:'light',KeyK:'heavy',KeyL:'block',KeyU:'special'}
 const solo:Record<string,Action>={...first,...second,KeyZ:'light',KeyX:'heavy',KeyC:'block',KeyV:'special'}
 const deadzone=.24
 const pressed=(pad:Gamepad,index:number)=>!!pad.buttons[index]?.pressed
@@ -24,7 +24,8 @@ function readPad(pad:Gamepad) {
 export class Inputs {
   game?:Game
   private keys=new Set<string>()
-  private touched=new Map<number,Action[]>()
+  private touched:ReadonlySet<Action>=new Set()
+  private remotes:[ReadonlySet<Action>,ReadonlySet<Action>]=[new Set(),new Set()]
   private pads:[Set<Action>,Set<Action>]=[new Set(),new Set()]
   private assigned:[number|undefined,number|undefined]=[undefined,undefined]
   private startPressed=false
@@ -48,9 +49,14 @@ export class Inputs {
     this.sync()
   }
 
-  touch(id:number,state:Action[]) {
-    if(state.length){this.touched.set(id,state);this.method('touch')}
-    else this.touched.delete(id)
+  touch(state:ReadonlySet<Action>) {
+    this.touched=state
+    if(state.size) this.method('touch')
+    this.sync()
+  }
+
+  remote(seat:Seat,state:ReadonlySet<Action>){
+    this.remotes[seat]=state
     this.sync()
   }
 
@@ -76,7 +82,8 @@ export class Inputs {
 
   clear() {
     this.keys.clear()
-    this.touched.clear()
+    this.touched=new Set()
+    this.remotes=[new Set(),new Set()]
     this.pads=[new Set(),new Set()]
     this.game?.clearInputs()
   }
@@ -84,8 +91,8 @@ export class Inputs {
   private sync() {
     const game=this.game
     if(!game || game.phase!=='fight') return
-    const a=new Set<Action>([...this.pads[0],...[...this.touched.values()].flat()])
-    const b=new Set<Action>(this.pads[1])
+    const a=new Set<Action>([...this.pads[0],...this.touched,...this.remotes[0]])
+    const b=new Set<Action>([...this.pads[1],...this.remotes[1]])
     for(const key of this.keys){
       const p1=(game.cpu?solo:first)[key]
       const p2=second[key]

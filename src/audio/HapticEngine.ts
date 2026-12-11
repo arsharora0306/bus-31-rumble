@@ -1,10 +1,11 @@
-import type { FightCue } from '../game'
+import type { FightCue } from '../engine/combat'
 
 const impacts:Record<FightCue,{pattern:number[],hz:number,volume:number}> = {
   light:{pattern:[20],hz:79,volume:.12},
   heavy:{pattern:[65,20,34],hz:51,volume:.22},
   special:{pattern:[82,25,65],hz:61,volume:.24},
   guard:{pattern:[25,18,24],hz:77,volume:.10},
+  rope:{pattern:[22],hz:72,volume:.10},
   ko:{pattern:[145,45,160],hz:46,volume:.28},
 }
 

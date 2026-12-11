@@ -1,5 +1,5 @@
 {
-  "name": "aa-fightes",
+  "name": "aa-fighters",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -11,14 +11,21 @@
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
+    "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.4.0",
-    "qrcode": {},
+    "@react-three/postprocessing": "^3.2.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "framer-motion": "^15.0.2",
+    "peerjs": "^1.5.5",
     "qrcode.react": "^4.2.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "three": "^0.179.0"
+    "tailwindcss": "^4.3.5",
+    "three": "^0.179.0",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@types/three": "^0.179.0",
