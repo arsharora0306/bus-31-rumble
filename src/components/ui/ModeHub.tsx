@@ -43,7 +43,7 @@ export function ModeHub({difficulty,change,choose}:{difficulty:Difficulty,change
     <header><h1>AA <em>FIGHTERS</em></h1><label>CPU difficulty <select value={difficulty} onChange={e=>{change(e.target.value as Difficulty);audio.play('menu')}}>
       <option>Rookie</option><option>Pro</option><option>Champion</option>
     </select></label></header>
-    <h2>SELECT MODE</h2>
+    <h2>SELECT MODE</h2><button className="utility" onClick={()=>choose('training')}>Training</button>
     <div className="modes">{modes.map(mode=><Card key={mode.id} mode={mode} choose={()=>choose(mode.id)}/>)}</div>
   </motion.main>
 }

@@ -39,3 +39,11 @@ Phases 1–7 remain incomplete. These changes are committed locally and are not 
 Extracted all eight existing strikes to src/engine/frameData.ts without changing their values. Fighter Select now exposes a move list showing inputs, startup, recovery and nominal hit/block advantage in 120 Hz ticks. The table explicitly describes first-contact timing without cancels. This is shared roster data; fighter-specific timing is not claimed.
 
 Validation: production TypeScript/Vite build and deterministic replay pass. Training hitboxes, explicit multi-tick active windows, counter-hits and remaining phase requirements are still pending.
+
+## Phase 1 — playable training room
+
+Added a Training entry beside the existing four mode cards. Training uses the same fixed-step combat and exposes idle, standing guard and crouching guard dummy settings, reset positions, nonlethal contact, automatic health/Rage restoration at neutral, input history, current move phase/tick, shared move data and collision-range outlines.
+
+Outlines display the engine's current reach/depth tests. They do not claim skeletal hitboxes or multi-tick active contact. Training changes are confined to training mode. Match timing and move data for the original four modes remain unchanged.
+
+Validation: tests/training.mjs verifies nonlethal contact, frozen round timer, history, dummy guard and reset. The 18,000-tick deterministic replay and production build also pass. Physical-device and visual verification remain pending. This increment does not complete the later overhaul phases.

@@ -6,7 +6,7 @@ import { plan, type Difficulty } from './ai'
 export const actions = ['left','right','up','down','light','heavy','block','special'] as const
 export type Action = typeof actions[number]
 export type Seat = 0 | 1
-export type GameMode = 'arcade'|'local'|'party'|'survival'
+export type GameMode = 'arcade'|'local'|'party'|'survival'|'training'
 export const modifiers=['2× Damage','Vampire Lifesteal','Hyper Speed','Infinite Rage'] as const
 export type Modifier=typeof modifiers[number]
 type Pending = { action:'light'|'heavy'|'special', direction:number, vertical:number, until:number }
@@ -58,6 +58,10 @@ export class Game {
   private serial=0
   private cpuAt=0
 
+  trainingGuard:'off'|'standing'|'crouching'='off'
+  showRanges=true
+  inputHistory:{tick:number,seat:Seat,keys:Action[]}[]=[]
+  ticks=0
   private random:()=>number
 
   constructor(readonly pair:[number,number],readonly mode:GameMode,readonly difficulty:Difficulty,private cue:(kind:FightCue,seat?:Seat)=>void=()=>{},readonly seed=0x41414631) {
@@ -74,6 +78,10 @@ export class Game {
     if(this.phase!=='fight') return
     const p=this.players[seat]
     const before=p.input
+    if(this.mode==='training' && (before.size!==next.size||[...next].some(key=>!before.has(key)))){
+      this.inputHistory.push({tick:this.ticks,seat,keys:[...next]})
+      if(this.inputHistory.length>18)this.inputHistory.shift()
+    }
     p.input=new Set(next)
     for(const [action,dir] of [['left',-1],['right',1]] as const) {
       if(!next.has(action)||before.has(action)) continue
@@ -92,6 +100,15 @@ export class Game {
 
   clearInputs() {
     for(const p of this.players){p.input.clear();p.buffer=[]}
+  }
+
+  resetTraining(){
+    if(this.mode!=='training')return
+    this.players=[createPlayer(this.pair[0],0),createPlayer(this.pair[1],1)]
+    this.remaining=roundSeconds
+    this.impactUntil=this.finishUntil=this.shakeUntil=this.cinematicUntil=0
+    this.rageSeat=undefined;this.core=false;this.nextCore=20
+    this.sparks=[];this.inputHistory=[];this.phase='fight';this.winner=-1
   }
 
   next() {
@@ -275,10 +292,12 @@ export class Game {
     if(!guarded && kind!=='light') this.shakeUntil=this.elapsed+(kind==='rage'?.44:.23)
     this.spark(guarded?'guard':kind,defender.x-attacker.facing*.2,defender.y+(kind==='sweep'?.37:1.32),defender.z,guarded?'#fbe1b5':fighters[attacker.fighter].color,attacker.facing,damage)
     this.cue(guarded?'guard':kind==='light'?'light':powerful?'special':'heavy',defender===this.players[0]?0:1)
+    if(this.mode==='training') defender.hp=Math.max(1,defender.hp)
     if(!defender.hp) this.finish(defender===this.players[0]?0:1,'K.O.')
   }
 
   tick(dt:number) {
+    this.ticks++
     this.elapsed+=dt
     this.sparks=this.sparks.filter(spark=>this.elapsed-spark.at<.48)
     if(this.phase!=='fight') return
@@ -287,7 +306,13 @@ export class Game {
       if(this.elapsed>=this.finishUntil) this.end(a.hp===b.hp?-1:a.hp?0:1,a.hp===b.hp?'DRAW':this.pendingOutcome)
       return
     }
-    this.remaining=Math.max(0,this.remaining-dt)
+    if(this.mode==='training'){
+      const dummy=new Set<Action>()
+      if(this.trainingGuard!=='off') dummy.add('block')
+      if(this.trainingGuard==='crouching') dummy.add('down')
+      this.input(1,dummy)
+      for(const p of this.players) if(p.stance==='ready'&&!p.swing){p.hp=100;p.meter=100}
+    }else this.remaining=Math.max(0,this.remaining-dt)
     if(this.elapsed<this.impactUntil) return
     const step=dt*(this.cinematicUntil>this.elapsed?.72:1)
     this.clock+=step

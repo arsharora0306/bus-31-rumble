@@ -1,3 +1,4 @@
+import { strikes } from '../engine/frameData'
 import { QualitySampler, useQuality } from '../engine/quality'
 import { telemetry } from '../engine/telemetry'
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -121,6 +122,29 @@ function RenderMetrics(){
   })
   return null
 }
+function TrainingRanges({game}:{game:Game}){
+  const groups=useRef<(T.Group|null)[]>([])
+  const attacks=useRef<(T.Mesh|null)[]>([])
+  useFrame(()=>{
+    game.players.forEach((p,seat)=>{
+      const group=groups.current[seat],box=attacks.current[seat]
+      if(!group||!box)return
+      group.visible=game.mode==='training'&&game.showRanges
+      group.position.set(p.x,p.y,p.z)
+      const swing=p.swing
+      box.visible=!!swing
+      if(swing){
+        const data=strikes[swing.kind]
+        box.position.set(p.facing*data.reach*.5,1,0)
+        box.scale.set(data.reach,1.9,data.depth*2)
+      }
+    })
+  })
+  return <>{([0,1] as const).map(seat=><group key={seat} ref={node=>{groups.current[seat]=node}}>
+    <mesh position={[0,1,0]}><boxGeometry args={[.64,1.9,.8]}/><meshBasicMaterial color="#76d9bd" wireframe depthTest={false}/></mesh>
+    <mesh ref={node=>{attacks.current[seat]=node}}><boxGeometry/><meshBasicMaterial color="#ffba69" wireframe depthTest={false}/></mesh>
+  </group>)}</>
+}
 function ContextMonitor({onLoss}:{onLoss:()=>void}) {
   const canvas=useThree(state=>state.gl.domElement)
   useEffect(()=>{
@@ -221,7 +245,7 @@ export function ArenaScene({game,onReady,uploads}:{game:Game,onReady:()=>void,up
       <color attach="background" args={['#100d10']}/><fog attach="fog" args={['#100d10',11,31]}/>
       <ambientLight intensity={1.65}/><directionalLight position={[0,6,4]} color="#fff0cf" intensity={2.6}/>
       <pointLight position={[-4,2,-2]} color="#e9ac65" intensity={22}/><pointLight position={[4,2,-2]} color="#bb4240" intensity={19}/>
-      <Stadium/><Ring/><PowerCore game={game}/>
+      <Stadium/><Ring/><PowerCore game={game}/><TrainingRanges game={game}/>
       <Combatant game={game} seat={0} url={uploads[0]}/><Combatant game={game} seat={1} url={uploads[1]}/>
       <Effects sparks={game.sparks} elapsed={game.elapsed}/>
       {tier==='High'&&!low&&<EffectComposer multisampling={0}><Bloom intensity={.43} luminanceThreshold={.88} mipmapBlur/><Vignette eskil={false} offset={.18} darkness={.63}/></EffectComposer>}

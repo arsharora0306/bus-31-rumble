@@ -206,3 +206,5 @@ select{color:#f6e4d1;background:#211818;border:1px solid #85624482;border-radius
 .debug-overlay select{pointer-events:auto;font-size:12px;min-height:28px}
 
 .move-list{max-width:1350px;margin:16px auto;color:#ead3b0;font-size:13px}.move-table{overflow-x:auto;margin-top:10px}.move-table table{width:100%;border-collapse:collapse;text-align:left}.move-table th,.move-table td{padding:8px;border-bottom:1px solid #7b63464d}.move-table caption{text-align:left;color:#bda78c;padding:8px}
+
+.training-panel{position:absolute;z-index:5;left:12px;top:180px;max-width:min(330px,65vw);max-height:45vh;overflow:auto;padding:12px;background:#171315e8;border:1px solid #9e825c;color:#f1dfc6;font-size:12px}.training-panel>label{display:block;margin-bottom:8px}.training-panel select{min-height:28px;font-size:12px}.training-panel p{margin:6px 0}.training-panel .move-table{max-width:100%}
