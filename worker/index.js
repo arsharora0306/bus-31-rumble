@@ -10,12 +10,12 @@ const noCache = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options'
 function gate(status = 200) {
   return new Response(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Board Bus No. 31</title><style>
+<title>AA FIGHTES</title><style>
 *{box-sizing:border-box}body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;margin:0;padding:20px;background:radial-gradient(ellipse at 65% 20%,#38233f,#0e0a15 65%);color:#fff;font:16px system-ui}
 form{width:min(100%,390px);padding:30px;border:1px solid #725d86;background:#181121;border-radius:18px}
 h1{margin:0 0 24px;font-size:clamp(32px,8vw,50px);line-height:1;color:#ffd657}label{display:block;margin-bottom:8px}
 input,button{width:100%;min-height:48px;border-radius:8px;font:inherit;padding:10px 14px}input{border:1px solid #88739a;background:#0d0914;color:#fff}button{margin-top:12px;border:0;background:#ffd657;color:#20140b;font-weight:800}p{color:#ff96aa}
-</style></head><body><form method="post"><h1>BUS NO. 31</h1>
+</style></head><body><form method="post"><h1>AA FIGHTES</h1>
 <label for="password">Game password</label><input id="password" name="password" type="password" required maxlength="128" autocomplete="current-password">
 ${status === 401 ? '<p role="alert">Incorrect password. Try again.</p>' : ''}<button>Enter game</button>
 </form></body></html>`, { status, headers: { ...noCache, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" } })

@@ -11,8 +11,8 @@ export const fighters = [
   { id:'kavya', name:'Kavya', alias:'THE STAMPEDE', special:'Horse Charge', stats:[86,70,98], color:'#00ebae' },
 ] as const
 export type Fighter = typeof fighters[number]
-export const animations = ['idle','attack','special','hit','run','push','runtoroll'] as const
-export type Move = typeof animations[number]
+export const animations = ['idle','attack','special','hit','run','push'] as const
+export type Move = typeof animations[number] | 'guard' | 'down'
 export const modelUrl = (id: string) => '/models/' + (id === 'diku' ? 'dikshant' : id) + '.glb'
 async function fetchAsset(url:string, wait=8000) {
   const controller = new AbortController()
@@ -37,48 +37,3 @@ export function asset(url: string) {
   }
   return pending
 }
-function loadImage(url:string) {
-  return new Promise<boolean>(resolve=>{
-    const image = new Image()
-    function finish(ok:boolean) {
-      clearTimeout(timeout)
-      image.onload = image.onerror = null
-      if(!ok) image.removeAttribute('src')
-      resolve(ok)
-    }
-    const timeout=setTimeout(()=>finish(false),3500)
-    image.onload=()=>finish(true)
-    image.onerror=()=>finish(false)
-    image.src=url
-  })
-}
-const portraits = new Map<string, Promise<string | undefined>>()
-export function portrait(id: string) {
-  if (!portraits.has(id)) portraits.set(id, (async () => {
-    const deadline=performance.now()+8000
-    const names=id==='diku' ? ['diku','dikshant'] : [id]
-    for (const name of names) for (const ext of ['jpeg','jpg','png','webp']) {
-      const remaining=deadline-performance.now()
-      if(remaining<=0) return
-      const data = await fetchAsset('/portraits/'+name+'.'+ext,Math.min(2600,remaining))
-      if (!data?.byteLength) continue
-      const url=URL.createObjectURL(new Blob([data],{type:'image/'+ext.replace('jpg','jpeg')}))
-      if(await loadImage(url)) return url
-      URL.revokeObjectURL(url)
-    }
-  })().catch(()=>undefined))
-  return portraits.get(id)!
-}
-export const environmentFiles=['dikhololo_night_1k.hdr','urban_street_01_1k.hdr','asphalt_02_diff_1k.jpg','asphalt_02_nor_gl_1k.jpg','asphalt_02_rough_1k.jpg'].map(name=>'/env/'+name)
-export async function preload(progress: (n: number) => void) {
-  const tasks = [...environmentFiles.map(asset),...fighters.map(f => asset(modelUrl(f.id))), ...animations.map(a => asset('/anims/' + a + '.fbx')), ...[...fighters.map(f => f.id), 'groupphoto'].map(portrait)]
-  let done = 0
-  await Promise.allSettled(tasks.map(task => task.finally(() => progress(++done / tasks.length))))
-}
-export const stages = [
-  {name:'BUS RING BRAWL', sub:'BEST OF 3 · WWE RULES', color:'#ff1744', icon:'✷'},
-  {name:'HIGHWAY SPRINT', sub:'ROOFTOP CHASE · 45 SEC', color:'#ffd600', icon:'◈'},
-  {name:'FACE-OFF BLITZ', sub:'PORTRAIT SHOWDOWN · 30 SEC', color:'#00f5ff', icon:'▦'},
-  {name:'BUS ROOF SUMO', sub:'BEST OF 5 · RHYTHM OVERDRIVE', color:'#ccff00', icon:'↯'},
-  {name:'SHOOT & HIDE', sub:'NEON TAG · TWO HEATS', color:'#c07dff', icon:'◎'},
-] as const

@@ -1,5 +1,5 @@
 {
-  "name": "bus-31-rumble",
+  "name": "aa-fightes",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -11,16 +11,11 @@
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
-    "@react-three/drei": "^10.7.0",
     "@react-three/fiber": "^9.4.0",
-    "@react-three/postprocessing": "^3.0.4",
-    "@tailwindcss/vite": "^4.1.0",
-    "gsap": "^3.13.0",
-    "peerjs": "^1.5.5",
+    "qrcode": {},
     "qrcode.react": "^4.2.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "tailwindcss": "^4.1.0",
     "three": "^0.179.0"
   },
   "devDependencies": {

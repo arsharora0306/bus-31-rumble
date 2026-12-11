@@ -7,7 +7,7 @@ const types = {
   '.svg': 'image/svg+xml', '.jpeg': 'image/jpeg', '.glb': 'model/gltf-binary',
   '.fbx': 'application/octet-stream',
 }
-const core = ['index.html', 'bus31.svg', ...(await readdir('dist/assets')).map(file => 'assets/' + file)]
+const core = ['index.html', ...(await readdir('dist/assets')).map(file => 'assets/' + file)]
 const assets = Object.fromEntries(await Promise.all(core.map(async file =>
   ['/' + file, [types[extname(file)] || 'application/octet-stream', (await readFile('dist/' + file)).toString('base64')]],
 )))
