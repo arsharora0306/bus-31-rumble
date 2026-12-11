@@ -204,3 +204,5 @@ select{color:#f6e4d1;background:#211818;border:1px solid #85624482;border-radius
 .debug-overlay{position:fixed;z-index:50;left:12px;top:155px;max-width:330px;background:#08090ee8;border:1px solid #c7ad7b;padding:12px;color:#fff;font:12px/1.65 monospace;pointer-events:none}.debug-overlay small{display:block;font-size:10px;color:#c7bca6}
 
 .debug-overlay select{pointer-events:auto;font-size:12px;min-height:28px}
+
+.move-list{max-width:1350px;margin:16px auto;color:#ead3b0;font-size:13px}.move-table{overflow-x:auto;margin-top:10px}.move-table table{width:100%;border-collapse:collapse;text-align:left}.move-table th,.move-table td{padding:8px;border-bottom:1px solid #7b63464d}.move-table caption{text-align:left;color:#bda78c;padding:8px}

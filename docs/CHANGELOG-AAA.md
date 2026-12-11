@@ -33,3 +33,9 @@ The overlay offers Auto, High, Medium and Low quality. Auto starts at Medium and
 Build and 18,000-tick determinism checks pass after instrumentation. Measured device baseline remains pending. Instrumentation enables those measurements but does not establish a target-device FPS result. Input latency currently covers keyboard and local touch scheduling only.
 
 Phases 1–7 remain incomplete. These changes are committed locally and are not yet published.
+
+## Phase 1 — shared move data and move list
+
+Extracted all eight existing strikes to src/engine/frameData.ts without changing their values. Fighter Select now exposes a move list showing inputs, startup, recovery and nominal hit/block advantage in 120 Hz ticks. The table explicitly describes first-contact timing without cancels. This is shared roster data; fighter-specific timing is not claimed.
+
+Validation: production TypeScript/Vite build and deterministic replay pass. Training hitboxes, explicit multi-tick active windows, counter-hits and remaining phase requirements are still pending.

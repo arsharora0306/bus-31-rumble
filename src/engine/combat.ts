@@ -1,3 +1,4 @@
+import { strikes, type Attack } from './frameData'
 import { fighters, type Move } from '../assets'
 import { seededRandom } from './random'
 import { plan, type Difficulty } from './ai'
@@ -5,7 +6,6 @@ import { plan, type Difficulty } from './ai'
 export const actions = ['left','right','up','down','light','heavy','block','special'] as const
 export type Action = typeof actions[number]
 export type Seat = 0 | 1
-type Attack = 'light' | 'heavy' | 'burst' | 'wave' | 'launch' | 'sweep' | 'spin' | 'rage'
 export type GameMode = 'arcade'|'local'|'party'|'survival'
 export const modifiers=['2× Damage','Vampire Lifesteal','Hyper Speed','Infinite Rage'] as const
 export type Modifier=typeof modifiers[number]
@@ -15,16 +15,6 @@ export const roundSeconds = 60
 export const meterCost = 40
 const bufferLength = .14
 const limit = 4.25
-const strikes = {
-  light: { startup:.075, recovery:.16, chain:.082, reach:1.37, depth:.48, damage:8, stun:.27, block:.115, force:1.15, stop:.067, lift:0 },
-  heavy: { startup:.17, recovery:.31, chain:.31, reach:1.56, depth:.57, damage:17, stun:.38, block:.16, force:3.7, stop:.084, lift:4.6 },
-  burst: { startup:.13, recovery:.29, chain:.29, reach:1.8, depth:1.15, damage:22, stun:.43, block:.23, force:5.2, stop:.079, lift:0 },
-  wave: { startup:.21, recovery:.37, chain:.37, reach:3.25, depth:.78, damage:23, stun:.46, block:.23, force:6.1, stop:.085, lift:0 },
-  launch: { startup:.16, recovery:.29, chain:.15, reach:1.63, depth:.61, damage:19, stun:.42, block:.19, force:1.7, stop:.086, lift:5.9 },
-  sweep:{startup:.15,recovery:.29,chain:.29,reach:1.54,depth:.62,damage:14,stun:.32,block:.14,force:2.9,stop:.074,lift:0},
-  spin:{startup:.11,recovery:.34,chain:.34,reach:1.94,depth:.7,damage:24,stun:.43,block:.18,force:5.25,stop:.092,lift:3.2},
-  rage:{startup:.31,recovery:.41,chain:.41,reach:3.15,depth:1.2,damage:34,stun:.65,block:.25,force:8,stop:.1,lift:5},
-} as const
 type Swing = { kind:Attack, started:number, resolved:boolean, connected:boolean }
 const createPlayer = (fighter:number, seat:Seat) => ({
   fighter, hp:100, meter:30, x:seat===0?-1.55:1.55, z:0, y:0, vx:0, vy:0,

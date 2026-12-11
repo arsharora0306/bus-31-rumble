@@ -1,3 +1,4 @@
+import { MoveList } from './MoveList'
 import { lazy, Suspense, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { QRCodeSVG } from 'qrcode.react'
@@ -47,7 +48,7 @@ export function FighterSelect({mode,pair,locked,kicks,uploads,room,connected,sta
       </a><div><strong>Player {seat+1} Scan</strong><span role="status">{connected[seat]?`Connected: P${seat+1}`:'Waiting for Phone…'}</span></div></section>)}
       <p role="status">{status}</p>
     </div>}
-    <details className="how-to"><summary>Fight controls</summary>
+    <MoveList/><details className="how-to"><summary>Fight controls</summary>
       <p>P1 WASD + F light · G heavy · H guard · R special</p>
       <p>P2 Arrows + J light · K heavy · L guard · U special</p>
       <p>Up jumps, down crouches, and double-tap dashes. Down + Heavy sweeps. Light–Light–Heavy spins. Hold down + Guard to block lows.</p>
