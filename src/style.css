@@ -210,3 +210,5 @@ select{color:#f6e4d1;background:#211818;border:1px solid #85624482;border-radius
 .training-panel{position:absolute;z-index:5;left:12px;top:180px;max-width:min(330px,65vw);max-height:45vh;overflow:auto;padding:12px;background:#171315e8;border:1px solid #9e825c;color:#f1dfc6;font-size:12px}.training-panel>label{display:block;margin-bottom:8px}.training-panel select{min-height:28px;font-size:12px}.training-panel p{margin:6px 0}.training-panel .move-table{max-width:100%}
 
 .counter-label,.guard-break-label{position:absolute;z-index:3;top:29%;left:5%;color:#ffcf8a;font:italic 900 24px var(--display);text-shadow:0 2px #000}.guard-break-label{left:auto;right:5%;color:#ffa892}
+
+.health-track .damage-trail{background:#fff0d5;opacity:.82;transition:scale .32s ease-out}

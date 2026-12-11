@@ -55,3 +55,7 @@ Intentional mechanical changes: 3–8 simulation-tick active windows now allow l
 Tests cover delayed active contact, single-hit enforcement, counter damage, guard break and frame-data constraints. Existing deterministic and training tests pass. These mechanics require playtesting and are not presented as competitively balanced.
 
 Still unfinished: throws/breaks, fighter-specific archetype frame data, full AI adaptation, skeletal collision, animation IK/facial layers, new licensed PBR characters, replay and stadium expansion, full settings/remapping, multibus audio, mesh/texture compression and real-device testing.
+
+## HUD damage readability
+
+Added a delayed health-loss trail. The trail holds for 320 ms before easing to current HP and resets immediately when health is restored. This is presentation state and cannot affect simulation. Existing health and accessibility values continue to report actual health.

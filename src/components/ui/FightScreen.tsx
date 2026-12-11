@@ -13,11 +13,17 @@ import { TouchControls } from './TouchControls'
 const Arena=lazy(()=>import('../../scenes/ArenaScene').then(m=>({default:m.ArenaScene})))
 function Health({game,seat}:{game:Game,seat:Seat}){
   const p=game.players[seat],f=fighters[p.fighter]
+  const [trail,setTrail]=useState(p.hp)
+  useEffect(()=>{
+    if(p.hp>=trail){setTrail(p.hp);return}
+    const timer=setTimeout(()=>setTrail(p.hp),320)
+    return ()=>clearTimeout(timer)
+  },[p.hp,trail])
   const name=seat===0?'P1':game.cpu?'CPU':'P2'
   const rage=p.meter>=100||p.hp>0&&p.hp<30&&!p.rageUsed
   return <section className={'health health-'+seat} aria-label={name+' '+f.name} style={{'--fighter':seat===0?'#e5b372':'#bd5245'} as CSSProperties}>
     <div className="health-label"><span>{name}</span><strong>{f.name}</strong>{game.mode!=='survival'&&<span className="pips" aria-label={game.wins[seat]+' rounds won'}>{[0,1].map(i=><i key={i} className={i<game.wins[seat]?'won':''}/>)}</span>}</div>
-    <div className="health-track" role="progressbar" aria-label={name+' health'} aria-valuenow={p.hp} aria-valuemin={0} aria-valuemax={100}><i style={{scale:p.hp/100+' 1'}}/></div>
+    <div className="health-track" role="progressbar" aria-label={name+' health'} aria-valuenow={p.hp} aria-valuemin={0} aria-valuemax={100}><i className="damage-trail" style={{scale:trail/100+' 1'}}/><i style={{scale:p.hp/100+' 1'}}/></div>
     <div className={'meter '+(rage?'rage-ready':'')} role="meter" aria-label={name+' Rage'} aria-valuenow={p.meter} aria-valuemin={0} aria-valuemax={100}><i style={{scale:p.meter/100+' 1'}}/></div>
     {rage&&game.phase==='fight'&&<span className="rage-label">RAGE</span>}
     {p.combo>=2&&game.phase==='fight'&&<span className="combo">{p.combo} HIT · {p.comboDamage} DMG</span>}
