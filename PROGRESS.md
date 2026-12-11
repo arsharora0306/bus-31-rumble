@@ -1,0 +1,17 @@
+# AA FIGHTERS upgrade progress
+
+## Verified baseline
+- Seeded match randomness, 120 Hz deterministic simulation check.
+- Debug overlay, automatic and manual rendering quality.
+- Shared frame-data reference and playable training tools.
+- Four original modes and passcode hosting preserved.
+
+## Current execution
+1. Audit documentation completed. Target-device FPS/load measurements and iPhone certificate-chain inspection require real-device access.
+2. Combat depth in progress.
+3. Animation, stadium and replay improvements pending.
+4. Settings, navigation and accessibility expansion pending.
+5. Mixer and layered audio expansion pending.
+6. Compression and automated browser verification pending.
+
+The list describes implementation status, not a claim that the overall overhaul is finished.
