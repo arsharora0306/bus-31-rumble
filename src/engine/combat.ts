@@ -19,7 +19,7 @@ type Swing = { kind:Attack, started:number, resolved:boolean, connected:boolean 
 const createPlayer = (fighter:number, seat:Seat) => ({
   fighter, hp:100, meter:30, x:seat===0?-1.55:1.55, z:0, y:0, vx:0, vy:0,
   facing:seat===0?1:-1, move:'idle' as Move, until:0, stance:'ready' as Stance, blocked:false,
-  stunUntil:0, swing:undefined as Swing|undefined, combo:0, comboUntil:0, lastHit:-1, jabChain:0, crouch:false, jump:false, dashUntil:0, dashDir:0,
+  stunUntil:0, swing:undefined as Swing|undefined, combo:0, comboUntil:0, lastHit:-1, comboDamage:0, guard:100, counterUntil:0, guardBreakUntil:0, jabChain:0, crouch:false, jump:false, dashUntil:0, dashDir:0,
   lastDir:0, lastTap:-1, rageUsed:false, knockedBy:undefined as Seat|undefined,
   input:new Set<Action>(), buffer:[] as Pending[],
 })
@@ -261,11 +261,22 @@ export class Game {
     const dx=(defender.x-attacker.x)*attacker.facing
     if(dx<-.12 && kind!=='burst' || Math.abs(dx)>data.reach || Math.abs(defender.z-attacker.z)>data.depth || defender.y>1.9 || defender.stance==='knockdown') return
     if(kind==='sweep'&&defender.y>.22) return
-    const guarded=defender.blocked && (kind==='sweep'?defender.crouch:!defender.crouch||kind==='light') && (attacker.x-defender.x)*defender.facing>=-.12
+    swing.resolved=true
+    let guarded=defender.blocked && (kind==='sweep'?defender.crouch:!defender.crouch||kind==='light') && (attacker.x-defender.x)*defender.facing>=-.12
+    const counter=!guarded&&!!defender.swing&&!defender.swing.resolved
+    if(guarded){
+      defender.guard=Math.max(0,defender.guard-(kind==='light'?12:kind==='rage'?52:29))
+      if(defender.guard===0){
+        guarded=false
+        defender.guardBreakUntil=this.elapsed+.9
+      }
+    }
     const multiplier=.92+fighters[attacker.fighter].stats[0]*.001
     const powerful=kind==='burst'||kind==='wave'||kind==='launch'||kind==='rage'
     const bonus=attacker===this.players[0]&&this.modifier==='2× Damage'?2:1
-    const damage=guarded?(powerful?kind==='rage'?7:3:0):this.suddenDeath?defender.hp:Math.round(data.damage*multiplier*bonus)
+    const chain=defender.lastHit>0&&this.clock-defender.lastHit<.62
+    const scaling=chain?Math.max(.45,1-attacker.combo*.12):1
+    const damage=guarded?(powerful?kind==='rage'?7:3:0):this.suddenDeath?defender.hp:Math.max(1,Math.round(data.damage*multiplier*bonus*scaling*(counter?1.2:1)))
     if(!guarded&&attacker===this.players[0]&&this.modifier==='Vampire Lifesteal') attacker.hp=Math.min(100,attacker.hp+Math.ceil(damage*.37))
     defender.hp=Math.max(0,defender.hp-damage)
     defender.swing=undefined
@@ -274,7 +285,8 @@ export class Game {
     defender.knockedBy=guarded?undefined:attacker===this.players[0]?0:1
     defender.vx=attacker.facing*data.force*(guarded?.48:1)
     attacker.vx=-attacker.facing*(guarded?.75:.32)
-    defender.stunUntil=this.clock+(guarded?data.block:data.stun)
+    defender.stunUntil=this.clock+(guarded?data.block:data.stun+(counter?.1:0)+(defender.guardBreakUntil>this.elapsed?.25:0))
+    if(counter) defender.counterUntil=this.elapsed+.7
     defender.stance=guarded?'blockstun':defender.y>0 || data.lift?'launch':'hitstun'
     if(!guarded && data.lift) defender.vy=data.lift
     defender.move=guarded?'guard':'hit'
@@ -283,6 +295,7 @@ export class Game {
       swing.connected=true
       if(kind==='light') attacker.jabChain++
       attacker.combo=defender.lastHit>0 && this.clock-defender.lastHit<.62?attacker.combo+1:1
+      attacker.comboDamage=chain?attacker.comboDamage+damage:damage
       attacker.comboUntil=this.elapsed+.58
       defender.lastHit=this.clock
       if(kind==='light'||kind==='heavy') attacker.meter=Math.min(100,attacker.meter+(kind==='light'?13:19))
@@ -325,6 +338,7 @@ export class Game {
       if(!p.swing && p.stance==='ready' && Math.abs(rival.x-p.x)>.04) p.facing=Math.sign(rival.x-p.x)
       this.prepare(p)
       this.advancePlayer(p,step)
+      if(!p.blocked&&p.stance==='ready') p.guard=Math.min(100,p.guard+step*21)
       if(this.core && this.elapsed-this.coreAt>.38 && p.knockedBy!==undefined && Math.abs(p.x)<.71 && Math.abs(p.vx)>1.1){
         const striker=this.players[p.knockedBy]
         striker.meter=100
@@ -348,9 +362,11 @@ export class Game {
     // Snapshot both active strikes before contact so simultaneous attacks can trade.
     const active=this.players.map(p=>{
       const swing=p.swing
-      if(!swing || swing.resolved || this.clock-swing.started<strikes[swing.kind].startup) return
-      swing.resolved=true
-      if(!['light','heavy','sweep'].includes(swing.kind)) this.spark(swing.kind,p.x+p.facing*.36,swing.kind==='wave'?.24:1,p.z,fighters[p.fighter].color,p.facing)
+      if(!swing || swing.resolved) return
+      const data=strikes[swing.kind],age=this.clock-swing.started
+      if(age<data.startup)return
+      if(age>=data.startup+data.active){swing.resolved=true;return}
+      if(!['light','heavy','sweep'].includes(swing.kind)&&this.clock-swing.started<strikes[swing.kind].startup+1/120) this.spark(swing.kind,p.x+p.facing*.36,swing.kind==='wave'?.24:1,p.z,fighters[p.fighter].color,p.facing)
       return swing
     })
     if(active[0]) this.contact(a,b,active[0])

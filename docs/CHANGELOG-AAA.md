@@ -47,3 +47,11 @@ Added a Training entry beside the existing four mode cards. Training uses the sa
 Outlines display the engine's current reach/depth tests. They do not claim skeletal hitboxes or multi-tick active contact. Training changes are confined to training mode. Match timing and move data for the original four modes remain unchanged.
 
 Validation: tests/training.mjs verifies nonlethal contact, frozen round timer, history, dummy guard and reset. The 18,000-tick deterministic replay and production build also pass. Physical-device and visual verification remain pending. This increment does not complete the later overhaul phases.
+
+## Combat depth revision
+
+Intentional mechanical changes: 3–8 simulation-tick active windows now allow later contact after a startup whiff. Existing startup and total recovery values remain unchanged. Each swing still connects at most once. Counter-hits grant 20% extra damage and 100 ms extra stun. Blocking drains guard by move weight, with 21 points/second neutral regeneration; depleted guard permits damage and adds 250 ms stun. Consecutive combo damage scales down by 12% per prior hit to a 45% floor. HUD displays total combo damage, counter and guard-break feedback.
+
+Tests cover delayed active contact, single-hit enforcement, counter damage, guard break and frame-data constraints. Existing deterministic and training tests pass. These mechanics require playtesting and are not presented as competitively balanced.
+
+Still unfinished: throws/breaks, fighter-specific archetype frame data, full AI adaptation, skeletal collision, animation IK/facial layers, new licensed PBR characters, replay and stadium expansion, full settings/remapping, multibus audio, mesh/texture compression and real-device testing.

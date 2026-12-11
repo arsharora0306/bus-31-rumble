@@ -10,8 +10,8 @@ export function TrainingPanel({game,reset,exit}:{game:Game,reset:()=>void,exit:(
     </select></label>
     <label><input type="checkbox" checked={game.showRanges} onChange={event=>{game.showRanges=event.target.checked}}/> Collision ranges</label>
     <button className="utility" onClick={reset}>Reset positions</button> <button className="utility" onClick={exit}>Mode Hub</button>
-    <p>{swing&&data?`${swing.kind} · ${elapsed<data.startup?'startup':swing.resolved?'recovery':'contact'} · tick ${frames(elapsed)}`:'Ready'}</p>
-    <p>Collision ranges show the engine’s reach/depth checks. Contact resolves once per attack.</p>
+    <p>{swing&&data?`${swing.kind} · ${elapsed<data.startup?'startup':!swing.resolved&&elapsed<data.startup+data.active?'active':'recovery'} · tick ${frames(elapsed)}`:'Ready'}</p>
+    <p>Collision ranges show the engine’s reach/depth checks. Each attack can connect once during its active window.</p>
     <MoveList/>
     <details><summary>Input history</summary><ol>{game.inputHistory.slice().reverse().map((entry,i)=><li key={i}>Tick {entry.tick} · P{entry.seat+1} · {entry.keys.join(' + ')||'release'}</li>)}</ol></details>
   </aside>

@@ -20,7 +20,7 @@ function Health({game,seat}:{game:Game,seat:Seat}){
     <div className="health-track" role="progressbar" aria-label={name+' health'} aria-valuenow={p.hp} aria-valuemin={0} aria-valuemax={100}><i style={{scale:p.hp/100+' 1'}}/></div>
     <div className={'meter '+(rage?'rage-ready':'')} role="meter" aria-label={name+' Rage'} aria-valuenow={p.meter} aria-valuemin={0} aria-valuemax={100}><i style={{scale:p.meter/100+' 1'}}/></div>
     {rage&&game.phase==='fight'&&<span className="rage-label">RAGE</span>}
-    {p.combo>=2&&game.phase==='fight'&&<span className="combo">{p.combo} HIT</span>}
+    {p.combo>=2&&game.phase==='fight'&&<span className="combo">{p.combo} HIT · {p.comboDamage} DMG</span>}
   </section>
 }
 export function FightScreen({game,inputs,method,uploads,exit,command}:{game:Game,inputs:Inputs,method:InputMethod,uploads:[string|undefined,string|undefined],exit:()=>void,command:React.MutableRefObject<()=>void>}){
@@ -86,6 +86,8 @@ export function FightScreen({game,inputs,method,uploads,exit,command}:{game:Game
     {game.mode==='arcade'&&!finish&&<div className="streak">GAUNTLET {game.gauntlet}/3</div>}
     {game.mode==='survival'&&<div className="streak">STREAK {game.streak}{game.modifier&&<span>{game.modifier}</span>}</div>}
     {game.suddenDeath&&!finish&&<div className="sudden-label">SUDDEN DEATH</div>}
+    {game.players.some(p=>p.counterUntil>game.elapsed)&&<div className="counter-label">COUNTER HIT</div>}
+    {game.players.some(p=>p.guardBreakUntil>game.elapsed)&&<div className="guard-break-label">GUARD BREAK</div>}
     {game.core&&!finish&&game.phase==='fight'&&<div className="core-label">POWER CORE</div>}
     {intro&&<div className="fight-call" role="status"><small>ROUND {game.round}</small><strong>FIGHT</strong></div>}
     {finish&&<div className={'fight-call finish '+(label==='K.O.'?'':'power-judgment')} role="status"><strong>{label==='K.O.'?'K.O.!':'TIME OVER'}</strong>{label!=='K.O.'&&<small>POWER JUDGMENT</small>}</div>}

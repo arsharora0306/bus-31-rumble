@@ -8,7 +8,7 @@
 
 ## Current execution
 1. Audit documentation completed. Target-device FPS/load measurements and iPhone certificate-chain inspection require real-device access.
-2. Combat depth in progress.
+2. Combat depth partially implemented: active windows, counter-hits, guard breaks, scaling and combo-damage HUD. Build, replay, training and targeted combat checks pass. Throws, archetypes and deeper AI remain pending.
 3. Animation, stadium and replay improvements pending.
 4. Settings, navigation and accessibility expansion pending.
 5. Mixer and layered audio expansion pending.
