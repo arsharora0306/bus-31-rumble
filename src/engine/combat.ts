@@ -1,4 +1,5 @@
 import { fighters, type Move } from '../assets'
+import { seededRandom } from './random'
 import { plan, type Difficulty } from './ai'
 
 export const actions = ['left','right','up','down','light','heavy','block','special'] as const
@@ -67,7 +68,10 @@ export class Game {
   private serial=0
   private cpuAt=0
 
-  constructor(readonly pair:[number,number],readonly mode:GameMode,readonly difficulty:Difficulty,private cue:(kind:FightCue,seat?:Seat)=>void=()=>{}) {
+  private random:()=>number
+
+  constructor(readonly pair:[number,number],readonly mode:GameMode,readonly difficulty:Difficulty,private cue:(kind:FightCue,seat?:Seat)=>void=()=>{},readonly seed=0x41414631) {
+    this.random=seededRandom(seed)
     this.cpu=mode==='arcade'||mode==='survival'
     this.initialPair=[...pair]
     this.players=[createPlayer(pair[0],0),createPlayer(pair[1],1)]
@@ -118,7 +122,7 @@ export class Game {
       this.round++
       if(carry){
         const contenders=fighters.map((_,i)=>i).filter(i=>i!==this.pair[1])
-        this.pair[1]=contenders[Math.floor(Math.random()*contenders.length)]
+        this.pair[1]=contenders[Math.floor(this.random()*contenders.length)]
       }
     }
     this.players=[createPlayer(this.pair[0],0),createPlayer(this.pair[1],1)]
@@ -139,7 +143,7 @@ export class Game {
     if(winner===0 || winner===1) this.wins[winner]++
     if(this.mode==='survival'){
       if(winner===0){
-        this.streak++;this.modifier=modifiers[Math.floor(Math.random()*modifiers.length)]
+        this.streak++;this.modifier=modifiers[Math.floor(this.random()*modifiers.length)]
         this.phase='round'
       } else this.phase='match'
     } else if(this.mode==='arcade'&&this.wins[0]>=2&&this.gauntlet<3) this.phase='gauntlet'
@@ -149,7 +153,7 @@ export class Game {
 
   private cpuInput() {
     if(this.clock<this.cpuAt) return
-    const {next,delay}=plan(this.difficulty,this.players[1],this.players[0],this.clock)
+    const {next,delay}=plan(this.difficulty,this.players[1],this.players[0],this.clock,this.random)
     this.input(1,next)
     this.cpuAt=this.clock+delay
   }

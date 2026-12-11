@@ -1,0 +1,25 @@
+# AAA upgrade work log
+
+## Phase 0 — baseline work in progress
+
+The application uses React screens and Zustand for navigation. FightScreen drives a 120 Hz fixed-step Game instance and publishes UI snapshots approximately every 32 ms. React Three Fiber updates model transforms and camera position using useFrame. FighterModel retargets bundled FBX quaternion tracks onto GLB skeletons. ArenaScene generates the ring, crowd instances, canvas texture, lights, impact geometry and optional Bloom/Vignette. Phone input travels through PeerJS data channels. The Worker validates passcodes and signs session cookies.
+
+### Determinism fix
+
+CPU decisions, Survival opponent selection and modifiers previously depended on Math.random. They now consume a match-owned seeded PRNG. The constructor accepts an explicit seed for recording and replay. Existing default call sites remain valid. This changes random decision sequences while preserving attack startup, recovery, hit detection and the fixed simulation step.
+
+Validation uses tests/determinism.mjs over 18,000 ticks, repeated with identical and different seeds, including CPU actions and round transitions.
+
+### Certificate investigation
+
+The reported iPhone warning occurred in the ChatGPT application before game entry. Sites reported successful publication and public access. The execution environment's HTTP proxy rejected its CONNECT request with 403, preventing independent inspection of the certificate chain. The issuer text in the screenshot alone cannot establish interception or a server configuration error. PeerJS begins after game entry in Party Mode, so the screenshot does not establish a PeerJS or TURN failure. Real Safari certificate-chain inspection remains required. No TLS bypass or unverified certificate workaround has been introduced.
+
+### Baseline and limitations
+
+The prior production build transformed approximately 1,095 modules. The largest emitted JavaScript chunk was approximately 375 KB uncompressed, with the main application approximately 276 KB. These are bundle measurements, not device performance results. Arena frame time, first interactive load time, GPU memory and sustained phone FPS have not been measured because the managed browser preview relay failed. No 60 FPS claim is verified.
+
+Remaining audit concerns include asset provenance, missing adaptive quality, per-frame allocations in rendering, instantaneous strike resolution without explicit active windows, and lack of real-device Party reconnection coverage.
+
+## Delivery status
+
+Phase 0 is partial. Phases 1–7 remain pending. No visual overhaul, new training mode, replay, remapping, compression or full accessibility verification is claimed by this commit. The production Site has not been updated with this work.

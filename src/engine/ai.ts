@@ -7,11 +7,11 @@ const profiles={
   Pro:{react:.124,guard:.51,punish:.53},
   Champion:{react:.081,guard:.74,punish:.75},
 }
-export function plan(difficulty:Difficulty,p:Readout,rival:Readout,clock:number){
+export function plan(difficulty:Difficulty,p:Readout,rival:Readout,clock:number,random:()=>number){
   const profile=profiles[difficulty]
   const gap=Math.abs(p.x-rival.x), depth=Math.abs(p.z-rival.z), toward=p.x>rival.x?'left':'right'
   const next=new Set<Action>()
-  const roll=Math.random()
+  const roll=random()
   if(!p.swing && (p.stance==='ready'||p.stance==='blockstun') && gap<2.3 && rival.swing && !rival.swing.resolved && roll<profile.guard){
     next.add('block')
     if(rival.swing.kind==='sweep') next.add('down')
@@ -25,5 +25,5 @@ export function plan(difficulty:Difficulty,p:Readout,rival:Readout,clock:number)
       else if(roll>.12) next.add('light')
     }
   }
-  return {next,delay:profile.react+Math.random()*.045}
+  return {next,delay:profile.react+random()*.045}
 }
