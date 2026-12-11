@@ -23,3 +23,13 @@ Remaining audit concerns include asset provenance, missing adaptive quality, per
 ## Delivery status
 
 Phase 0 is partial. Phases 1–7 remain pending. No visual overhaul, new training mode, replay, remapping, compression or full accessibility verification is claimed by this commit. The production Site has not been updated with this work.
+
+## Phase 0 instrumentation and adaptive rendering
+
+Backtick toggles the arena diagnostics overlay. It samples rendered frame intervals, previous-frame draw calls and triangle count, allocated renderer textures, actual fixed-step ticks per wall-clock second, and local keyboard/touch scheduling delay to the next R3F frame. The latency number excludes network transport, physical touch scanning, GPU submission and display scanout.
+
+The overlay offers Auto, High, Medium and Low quality. Auto starts at Medium and uses four-second p90 frame-time windows. Two slow windows lower quality; four fast windows raise quality. Hysteresis limits oscillation. Low uses 0.75 DPR, Medium 1, High 1.35. Postprocessing is enabled only in High on eligible devices. Hidden-tab and extreme-gap samples are excluded. Quality never feeds into simulation.
+
+Build and 18,000-tick determinism checks pass after instrumentation. Measured device baseline remains pending. Instrumentation enables those measurements but does not establish a target-device FPS result. Input latency currently covers keyboard and local touch scheduling only.
+
+Phases 1–7 remain incomplete. These changes are committed locally and are not yet published.

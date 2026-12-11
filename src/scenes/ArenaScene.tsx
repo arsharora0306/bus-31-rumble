@@ -1,3 +1,5 @@
+import { QualitySampler, useQuality } from '../engine/quality'
+import { telemetry } from '../engine/telemetry'
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as T from 'three'
@@ -103,6 +105,22 @@ function Effects({sparks,elapsed}:{sparks:Spark[],elapsed:number}) {
   })}</>
 }
 
+function RenderMetrics(){
+  const sampler=useRef(new QualitySampler())
+  useFrame(({gl},dt)=>{
+    sampler.current.observe(dt)
+    telemetry.frameMs=telemetry.frameMs?telemetry.frameMs*.94+dt*1000*.06:dt*1000
+    telemetry.fps=1000/Math.max(.01,telemetry.frameMs)
+    telemetry.drawCalls=gl.info.render.calls
+    telemetry.triangles=gl.info.render.triangles
+    telemetry.textures=gl.info.memory.textures
+    if(telemetry.inputAt){
+      telemetry.inputToFrameMs=performance.now()-telemetry.inputAt
+      telemetry.inputAt=0
+    }
+  })
+  return null
+}
 function ContextMonitor({onLoss}:{onLoss:()=>void}) {
   const canvas=useThree(state=>state.gl.domElement)
   useEffect(()=>{
@@ -191,21 +209,22 @@ function PowerCore({game}:{game:Game}){
 }
 export function ArenaScene({game,onReady,uploads}:{game:Game,onReady:()=>void,uploads:[string|undefined,string|undefined]}) {
   const [lost,setLost]=useState(false)
+  const tier=useQuality(state=>state.tier)
   const low=useMemo(()=>matchMedia('(pointer: coarse), (prefers-reduced-motion: reduce)').matches,[])
   useEffect(onReady,[onReady])
   const fallback=<div className="arena-fallback">{game.players.map((p,i)=><div className="flat-fighter" key={i} style={{left:50+p.x*8+'%',top:51+p.z*5-p.y*11+'%',transform:`translate(-50%,-50%) rotate(${p.move==='down'?p.facing*-75:p.move==='hit'?p.facing*-13:0}deg)`}}>
     <img src={'/portraits/'+fighters[p.fighter].id+'.jpeg'} alt={fighters[p.fighter].name}/>
   </div>)}</div>
   return <div className="arena"><SceneBoundary fallback={fallback}>
-    {lost||typeof WebGL2RenderingContext==='undefined'?fallback:<Canvas fallback={fallback} camera={{position:[0,3.7,9],fov:37}} dpr={low?[.7,1]:[1,1.35]} gl={{antialias:low,toneMapping:T.ACESFilmicToneMapping,powerPreference:low?'low-power':'high-performance'}}>
-      <ContextMonitor onLoss={()=>setLost(true)}/><Camera game={game}/>
+    {lost||typeof WebGL2RenderingContext==='undefined'?fallback:<Canvas fallback={fallback} camera={{position:[0,3.7,9],fov:37}} dpr={tier==='Low'?.75:tier==='Medium'?1:1.35} gl={{antialias:low,toneMapping:T.ACESFilmicToneMapping,powerPreference:low?'low-power':'high-performance'}}>
+      <RenderMetrics/><ContextMonitor onLoss={()=>setLost(true)}/><Camera game={game}/>
       <color attach="background" args={['#100d10']}/><fog attach="fog" args={['#100d10',11,31]}/>
       <ambientLight intensity={1.65}/><directionalLight position={[0,6,4]} color="#fff0cf" intensity={2.6}/>
       <pointLight position={[-4,2,-2]} color="#e9ac65" intensity={22}/><pointLight position={[4,2,-2]} color="#bb4240" intensity={19}/>
       <Stadium/><Ring/><PowerCore game={game}/>
       <Combatant game={game} seat={0} url={uploads[0]}/><Combatant game={game} seat={1} url={uploads[1]}/>
       <Effects sparks={game.sparks} elapsed={game.elapsed}/>
-      {!low&&<EffectComposer multisampling={0}><Bloom intensity={.43} luminanceThreshold={.88} mipmapBlur/><Vignette eskil={false} offset={.18} darkness={.63}/></EffectComposer>}
+      {tier==='High'&&!low&&<EffectComposer multisampling={0}><Bloom intensity={.43} luminanceThreshold={.88} mipmapBlur/><Vignette eskil={false} offset={.18} darkness={.63}/></EffectComposer>}
     </Canvas>}
   </SceneBoundary></div>
 }

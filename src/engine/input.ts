@@ -1,3 +1,4 @@
+import { telemetry } from './telemetry'
 import { type Action, type Game, type Seat } from './combat'
 
 export type InputMethod = 'keyboard'|'touch'|'gamepad'
@@ -44,12 +45,14 @@ export class Inputs {
     if(down){
       if(event.repeat) return
       this.keys.add(event.code)
+      telemetry.inputAt=performance.now()
       this.method('keyboard')
     } else this.keys.delete(event.code)
     this.sync()
   }
 
   touch(state:ReadonlySet<Action>) {
+    telemetry.inputAt=performance.now()
     this.touched=state
     if(state.size) this.method('touch')
     this.sync()

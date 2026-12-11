@@ -200,3 +200,7 @@ select{color:#f6e4d1;background:#211818;border:1px solid #85624482;border-radius
 .result-panel h2{font:italic 900 clamp(42px,8vw,78px)/.9 var(--display);margin:6px 0 19px}
 
 .mode-card:active{filter:brightness(.84)}
+
+.debug-overlay{position:fixed;z-index:50;left:12px;top:155px;max-width:330px;background:#08090ee8;border:1px solid #c7ad7b;padding:12px;color:#fff;font:12px/1.65 monospace;pointer-events:none}.debug-overlay small{display:block;font-size:10px;color:#c7bca6}
+
+.debug-overlay select{pointer-events:auto;font-size:12px;min-height:28px}

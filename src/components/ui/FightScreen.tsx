@@ -1,3 +1,5 @@
+import { DebugOverlay } from './DebugOverlay'
+import { telemetry } from '../../engine/telemetry'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { motion } from 'framer-motion'
 import { fighters } from '../../assets'
@@ -48,7 +50,7 @@ export function FightScreen({game,inputs,method,uploads,exit,command}:{game:Game
         if(!resume.current && now>=startTime.current){resume.current=true;setIntro(false)}
         if(resume.current){
           accumulator+=Math.min(.05,(now-(previous||now))/1000)
-          while(accumulator>=1/120){game.tick(1/120);accumulator-=1/120}
+          while(accumulator>=1/120){game.tick(1/120);telemetry.ticks++;accumulator-=1/120}
           if(game.phase==='fight'&&game.clock-lastStep.current>.19&&game.players.some(p=>p.move==='run')){
             lastStep.current=game.clock;audio.play('step')
           }
@@ -79,7 +81,7 @@ export function FightScreen({game,inputs,method,uploads,exit,command}:{game:Game
   const winner=game.mode==='arcade'&&game.phase==='match'&&game.wins[0]>=2?'GAUNTLET CLEARED':game.winner<0?'DRAW':fighters[game.players[game.winner].fighter].name.toUpperCase()+' WINS'
   return <main className={'fight '+(showTouch?'has-touch':'')}>
     <Suspense fallback={<div className="arena arena-loading" aria-label="Loading arena"/>}><Arena game={game} onReady={markReady} uploads={uploads}/></Suspense>
-    <header className="hud"><Health game={game} seat={0}/><div className={'timer tabular-nums '+(game.remaining<=10?'low-time':'')} aria-label="Round timer">{String(Math.ceil(game.remaining)).padStart(2,'0')}</div><Health game={game} seat={1}/></header>
+    <DebugOverlay/><header className="hud"><Health game={game} seat={0}/><div className={'timer tabular-nums '+(game.remaining<=10?'low-time':'')} aria-label="Round timer">{String(Math.ceil(game.remaining)).padStart(2,'0')}</div><Health game={game} seat={1}/></header>
     {game.mode==='arcade'&&!finish&&<div className="streak">GAUNTLET {game.gauntlet}/3</div>}
     {game.mode==='survival'&&<div className="streak">STREAK {game.streak}{game.modifier&&<span>{game.modifier}</span>}</div>}
     {game.suddenDeath&&!finish&&<div className="sudden-label">SUDDEN DEATH</div>}
