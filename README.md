@@ -1,37 +1,113 @@
-# BUS NO. 31 · Chitkara Rumble
+# AA FIGHTERS
 
-A browser party brawler for two players and a live crowd. The host screen runs the match and phones send inputs over PeerJS data channels. The Vite build contains the entire application and its assets.
+AA FIGHTERS is a 3D stadium fighting game that runs in a web browser. Pick from ten custom friend avatars, fight inside an octagonal championship arena, or connect two smartphones as wireless controllers.
 
-## Run and build
+Combat runs at a fixed 120 simulation ticks per second. Cameras, animation and effects render independently, so visual quality settings can adapt without changing the match rules.
+
+## Play modes
+
+- **VS CPU** — a three-opponent gauntlet with Rookie, Pro and Boss difficulty.
+- **Local 1v1** — two players on the same device, best of three rounds.
+- **Training** — practice against an idle or guarding dummy, inspect frame data, input history and collision ranges.
+- **Rage Rush** — three challengers with health carryover and combat modifiers.
+- **Party Mode** — two phones control the fighters while a laptop displays the match.
+
+Full arena-to-arena Online Room play is still in development. Current online connectivity supports QR phone controllers and tokenized player invitations.
+
+## Start locally
+
+Use Node.js 22 or newer.
 
 ```sh
 npm install
-node scripts/fetch-assets.mjs
 npm run dev
-npm run build
 ```
 
-Open `/host` and choose **Route Tour** or a single event. Use **Solo / Local Test Mode** to play against the CPU. Enable **Two local players** for a shared keyboard. Phones show controls for the current event.
+Open the URL printed by Vite. The default game passcode is `arsh#122`. Set `GAME_PASSWORD` in a local environment file to change it. Quote values containing a hash character.
 
-| Event | Controls and scoring |
-|---|---|
-| Bus Ring Brawl / Bus Roof Sumo | Move, hit, tap guard to parry, or hold guard to block until it breaks. Hyper becomes a Super at 95%. In Roof Sumo, push rivals off the roof. |
-| Highway Sprint | Change lanes across vehicle roofs, collect coins and nitro, roll through barriers, and use your fighter’s power to trip the rival. Distance plus coins determines the winner at 45 seconds. |
-| Face-Off Blitz | Swap portrait tiles to lock rows. Race to finish the 3×3 board in 30 seconds. If time expires, the player with more correct tiles wins. |
-| Shoot & Hide | Seekers fire short-range neon tags automatically aimed at the hider. Props block tags. Hiders can move in stealth or deploy their selected loadout. Roles swap after the first heat. Five tags win a heat for the seeker. Survive the clock to win as hider. Split heats are decided by tags and then time remaining on a successful capture. Equal scores draw. |
+```dotenv
+GAME_PASSWORD="arsh#122"
+GAME_SESSION_KEY="a-long-random-server-secret"
+```
 
-Player 1 uses WASD and F/G/H for the three action buttons. Player 2 uses arrows and J/K/L. In Highway Sprint, use left/right to change lanes, H/L to roll and G/K for a signature power. Face-Off Blitz uses touch or mouse input. Shoot & Hide is a standalone custom-room event.
+Production hosting requires the server access endpoint and a secret session key. The password is verified server-side, with signed HttpOnly session cookies.
 
-## Deploy and play
+## Controls
 
-Deploy this repository as a Vite project on Vercel. The build output is `dist`, and the rewrite rules serve the host and controller routes when opened directly. The room codes and QR links use the deployed HTTPS origin.
+| Action | Player 1 | Player 2 |
+| --- | --- | --- |
+| Move | WASD | Arrow keys |
+| Light | F | J |
+| Heavy | G | K |
+| Guard | H | L |
+| Special / Rage | R | U |
+| Dash | Double-tap left or right | Double-tap left or right |
+| Jump / crouch | W / S | Up / Down |
+| Camera | C | Shared camera |
+| Diagnostics | Backtick | Shared overlay |
 
-1. Open `/host` on the arena display.
-2. Scan the player QR codes from two phones or enter the room code on `/play`. A third phone will join as a spectator. Use the spectator QR code to join the crowd directly.
-3. Start the match on the arena display. Keep that tab open to retain match state. A disconnected player can reload the controller to reclaim their reserved seat, which is held for one minute.
+Down + Heavy sweeps. Down + Guard blocks lows. Light → Light → Heavy creates a spinning finisher. At 40 meter, directional specials become available. Full Rage or low health unlocks Rage Overdrive.
 
-PeerJS Cloud provides signaling and default ICE servers. Connectivity depends on the devices, network policy, and availability of STUN/TURN services. For stricter Wi-Fi or mobile networks, use a managed TURN service with a TLS/TCP endpoint such as `turns:relay.example.com:443?transport=tcp`. The optional Vite variables are in `.env.example`. Builds expose all `VITE_*` values to browser users, so use credentials intended for browser distribution. Restricted environments also need to allow HTTPS/WSS access to `0.peerjs.com` and the applicable ICE routes.
+Rounds last 60 seconds. Remaining health decides Power Judgment, Rage breaks health ties, and an exact tie enters sudden death.
 
-The asset root is `web/public`. Keep models, animations, and portraits in its `models`, `anims`, and `portraits` directories. The app loads these from root-relative URLs.
+### Pair phone controllers
 
-The optional HDRIs and asphalt textures are CC0. The asset script fetches them from [Poly Haven](https://polyhaven.com/license). Lighting and asphalt fall back to procedural materials if the downloads are unavailable.
+1. Open Party Mode on the arena display.
+2. Scan the QR code for your player.
+3. Enter the game passcode on the phone.
+4. Lock P1, then P2, and press FIGHT on the arena display.
+5. Turn the phone sideways and use its movement pad and attack buttons.
+
+Motion gestures and vibration depend on browser support. Restrictive networks may need the optional browser-safe TURN settings in `.env.example`.
+
+## Presentation and sound
+
+The game loads real skinned GLB fighters and retargets Mixamo FBX animations. The indoor stadium includes a light canvas mat, shaded seating, steel trusses, scoreboard and broadcast camera angles. The UI uses self-hosted Anton, Syne, Space Grotesk and JetBrains Mono.
+
+`src/audio/SoundEngine.ts` combines immediate Web Audio synthesis with cached local recordings. It checks for optional ElevenLabs clips in `public/audio/ui/` and `public/audio/announcer/`, then uses bundled licensed samples or synthesis. The generated ElevenLabs take has not been bundled because its download was blocked. No voice-service API key is required in the browser.
+
+## Project layout
+
+```text
+src/
+  audio/             Sound synthesis, sample cache and phone haptics
+  components/ui/     Gate, menus, selection, HUD and training tools
+  controller/        PeerJS phone transport and mobile controller
+  engine/            Fixed-step combat, AI, input, frame data and diagnostics
+  scenes/            Stadium, cameras and animated fighter rendering
+public/
+  models/fighters/   Ten playable GLB models
+  models/animations/ Original Mixamo FBX filenames
+  models/arena/      Generated stadium.glb
+  images/fighters/  JPG portraits and intro poster
+  video/             introvideo.mp4
+  audio/             UI, combat and optional announcer MP3 files
+  sounds/            Licensed recordings and local announcer fallbacks
+  draco/             Local geometry decoders and license
+worker/              Sites routing and passcode validation
+api/                 Vercel access endpoint
+scripts/             Stadium generation and Sites packaging
+tests/               Combat, protocol, asset and browser checks
+```
+
+Drop new Mixamo files into `public/models/animations/` with their original filenames. Vite classifies them at startup, rebuilds the manifest on file changes, and preserves existing fallback clips.
+
+## Build and verify
+
+```sh
+npm run build
+node tests/determinism.mjs
+node tests/combat-depth.mjs
+node tests/training.mjs
+node tests/access.mjs
+node tests/animation-manifest.mjs
+node tests/party-protocol.mjs
+node tests/root-assets.mjs
+node tests/stadium.mjs
+```
+
+For the headless browser check, start Vite first, then run `npm run test:editorial`. It uses Chromium at `/usr/bin/chromium` and captures selection/arena screenshots. Set `GAME_TEST_URL` to test a different local server.
+
+For Sites, run `node scripts/build-sites.mjs` after building. The Worker serves pinned game assets through authenticated same-origin routes. See `LICENSES.md` for asset provenance and `PROGRESS.md` for remaining work.
+
+Real iPhone/Android pairing and sustained performance on target devices still require hands-on testing.

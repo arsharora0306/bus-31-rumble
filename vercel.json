@@ -1,1 +1,1 @@
-{"rewrites":[{"source":"/host","destination":"/index.html"},{"source":"/play/:roomId","destination":"/index.html"},{"source":"/play","destination":"/index.html"}]}
+{"rewrites":[{"source":"/host","destination":"/index.html"},{"source":"/controller","destination":"/index.html"},{"source":"/play/:roomId","destination":"/index.html"},{"source":"/play","destination":"/index.html"}]}
