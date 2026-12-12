@@ -220,7 +220,7 @@ function BroadcastAtmosphere(){
   },[])
   useEffect(()=>()=>texture.dispose(),[texture])
   return <>
-    <mesh position={[0,9,0]}><boxGeometry args={[38,.25,32]}/><meshStandardMaterial color="#0E1117" roughness={.9}/></mesh>
+    <mesh position={[0,9,0]}><boxGeometry args={[38,.25,32]}/><meshStandardMaterial color="#0A0D14" roughness={.9}/></mesh>
     <mesh position={[0,5.7,-4.7]}><boxGeometry args={[4,1.5,.42]}/><meshStandardMaterial color="#101216" metalness={.6} roughness={.5}/></mesh>
     <mesh position={[0,5.7,-4.46]}><planeGeometry args={[3.8,1.32]}/><meshBasicMaterial map={texture}/></mesh>
     {[-1,1].map(side=><mesh key={side} position={[side*3.8,4.5,-1.8]}>
@@ -346,7 +346,7 @@ export function ArenaScene({game,onReady,uploads}:{game:Game,onReady:()=>void,up
   return <div className="arena"><SceneBoundary fallback={fallback}>
     {lost||typeof WebGL2RenderingContext==='undefined'?fallback:<Canvas fallback={fallback} camera={{position:[0,3.7,9],fov:37}} dpr={tier==='Low'?1:tier==='Medium'?Math.min(devicePixelRatio||1,1.5):Math.min(devicePixelRatio||1,2.5)} gl={{antialias:low,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.1,powerPreference:low?'low-power':'high-performance'}}>
       <RenderMetrics/><ContextMonitor onLoss={()=>setLost(true)}/><Camera game={game}/>
-      <color attach="background" args={['#0E1117']}/><fog attach="fog" args={['#0E1117',18,55]}/>
+      <color attach="background" args={['#0A0D14']}/><fogExp2 attach="fog" args={['#0A0D14',.026]}/>
       <hemisphereLight args={['#F8FAFC','#475569',1.35]}/><ambientLight intensity={.7}/><directionalLight position={[0,6,4]} color="#fff0cf" intensity={2.6}/>
       <pointLight position={[-4,2,-2]} color="#e9ac65" intensity={22}/><pointLight position={[4,2,-2]} color="#bb4240" intensity={19}/>
       <StadiumArena/><BroadcastAtmosphere/><group position={[0,1.1,0]}><FighterLighting game={game}/><PowerCore game={game}/><TrainingRanges game={game}/>

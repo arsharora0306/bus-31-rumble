@@ -105,7 +105,7 @@ export function FightScreen({game,inputs,method,uploads,exit,changeFighters,comm
     {finish&&<div className={'fight-call finish '+(label==='K.O.'?'':'power-judgment')} role="status"><strong>{label==='K.O.'?'K.O.!':'TIME OVER'}</strong>{label!=='K.O.'&&<small>POWER JUDGMENT</small>}</div>}
     {!finish&&game.cinematicUntil>game.elapsed&&game.phase==='fight'&&<div className="rage-cut" aria-hidden="true">{game.rageSeat!==undefined&&<span>RAGE OVERDRIVE</span>}</div>}
     {showTouch&&game.phase==='fight'&&<TouchControls send={keys=>inputs.touch(keys)} ready={game.players[0].meter>=meterCost||game.players[0].hp<30}/>}
-    {game.phase==='fight'&&game.mode!=='party'&&<button className="touch-toggle utility" type="button" aria-pressed={showTouch} onClick={()=>setTouch(showTouch?'off':'on')}>Touch controls</button>}
+    {game.phase==='fight'&&game.mode!=='party'&&matchMedia('(pointer: coarse)').matches&&<button className="touch-toggle utility" type="button" aria-pressed={showTouch} onClick={()=>setTouch(showTouch?'off':'on')}>Touch controls</button>}
     {game.phase!=='fight'&&<div className="result"><motion.div className="result-panel" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}>
       <p>{game.outcome}</p><h2>{winner}</h2>
       {game.mode==='survival'&&<p>{game.streak} KOs{game.phase==='round'&&game.modifier?' · '+game.modifier:''}</p>}

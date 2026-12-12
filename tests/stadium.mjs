@@ -5,7 +5,7 @@ assert.equal(data.readUInt32LE(0),0x46546c67)
 assert.equal(data.readUInt32LE(4),2)
 assert.equal(data.readUInt32LE(8),data.length)
 const json=JSON.parse(data.subarray(20,20+data.readUInt32LE(12)).toString())
-const expected={P1_SPAWN:[-2,1.1,0],P2_SPAWN:[2,1.1,0],CAM_BROADCAST:[0,2.95,6.9],CAM_DYNAMIC:[-3.4,2.3,5.2],CAM_CLOSE:[0,2.2,4.4],CAM_TOP:[0,8.5,4.5]}
+const expected={P1_SPAWN:[-2,1.1,0],P2_SPAWN:[2,1.1,0],CAM_BROADCAST:[0,3.15,6.6],CAM_DYNAMIC:[-3.4,2.3,5.2],CAM_CLOSE:[0,2.2,4.4],CAM_TOP:[0,8.5,4.5]}
 for(const [name,position]of Object.entries(expected)){
  const node=json.nodes.find(n=>n.name===name)
  assert.ok(node,name)

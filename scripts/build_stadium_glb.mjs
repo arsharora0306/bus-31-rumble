@@ -12,9 +12,9 @@ const scene=new T.Scene();scene.name='AA_CHAMPIONSHIP_STADIUM'
 const mats={
   apron:new T.MeshStandardMaterial({color:'#18181B',roughness:.87}),
   blue:new T.MeshStandardMaterial({color:'#E2E8F0',roughness:.91}),
-  seat:new T.MeshStandardMaterial({color:'#1D4ED8',roughness:.47,metalness:.12}),
+  seat:new T.MeshStandardMaterial({color:'#142c60',roughness:.47,metalness:.12}),
   steel:new T.MeshStandardMaterial({color:'#8e969e',metalness:.8,roughness:.32}),
-  concrete:new T.MeshStandardMaterial({color:'#55565d',roughness:.96}),
+  concrete:new T.MeshStandardMaterial({color:'#252b36',roughness:.96}),
   wood:new T.MeshStandardMaterial({color:'#A16207',roughness:.67}),
   gold:new T.MeshStandardMaterial({color:'#d4a55e',roughness:.4,metalness:.58}),
   red:new T.MeshStandardMaterial({color:'#9e292e',roughness:.86}),
@@ -113,7 +113,7 @@ for(const [material,geometries]of batches){
   const mesh=new T.Mesh(merged,material);mesh.name='Stadium_'+Object.keys(mats).find(key=>mats[key]===material);scene.add(mesh)
   for(const g of geometries)g.dispose()
 }
-const markers={P1_SPAWN:[-2,1.1,0],P2_SPAWN:[2,1.1,0],CAM_BROADCAST:[0,2.95,6.9],CAM_DYNAMIC:[-3.4,2.3,5.2],CAM_CLOSE:[0,2.2,4.4],CAM_TOP:[0,8.5,4.5]}
+const markers={P1_SPAWN:[-2,1.1,0],P2_SPAWN:[2,1.1,0],CAM_BROADCAST:[0,3.15,6.6],CAM_DYNAMIC:[-3.4,2.3,5.2],CAM_CLOSE:[0,2.2,4.4],CAM_TOP:[0,8.5,4.5]}
 for(const [name,position]of Object.entries(markers)){const node=new T.Object3D();node.name=name;node.position.set(...position);scene.add(node)}
 await mkdir('public/models/arena',{recursive:true})
 const data=await new GLTFExporter().parseAsync(scene,{binary:true})

@@ -27,3 +27,5 @@ All 40 root assets imported and mapped. Bright stadium, real fighter models and 
 
 ## Final-finisher request
 Canonical public migration, duplicate/dead-code cleanup, professional README, requested fonts, broadcast framing, facing/soft contact shadows and optional ElevenLabs cache paths implemented. Cloud denied the requested ElevenLabs file-host grant; local audio fallback remains active. Full remote arena-to-arena Online Room remains unfinished and is documented honestly.
+
+- Console broadcast refresh completed; full-screen fighter select, dark arena, raised camera, screenshot QA and unchanged deterministic combat. Publishing under aafights.
