@@ -1,3 +1,5 @@
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
+import { useGLTF } from '@react-three/drei'
 import manifest from 'virtual:mixamo-manifest'
 import { useEffect, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
@@ -11,6 +13,9 @@ import type { Game, Seat } from '../engine/combat'
 export function Box({at,size,color}:{at:[number,number,number],size:[number,number,number],color:string}) {
   return <mesh position={at}><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={.62}/></mesh>
 }
+useGLTF.setDecoderPath('/draco/')
+const draco=new DRACOLoader().setDecoderPath('/draco/')
+const gltfLoader=new GLTFLoader().setDRACOLoader(draco)
 type RigClip = {clip:T.AnimationClip, bind: Map<string,T.Quaternion>}
 const rigs = new Map<Move,Promise<RigClip | undefined>>()
 const clipUrls:Partial<Record<Move,string>>={idle:manifest.idle,run:manifest.move,attack:manifest.lightAttack,push:manifest.heavyAttack,special:manifest.special,hit:manifest.hitLight,guard:manifest.guard,down:manifest.knockdown,dash:manifest.dash,getup:manifest.getup,hitHeavy:manifest.hitHeavy}
@@ -39,7 +44,15 @@ function loadModel(id:string,url=modelUrl(id)) {
     const json=JSON.parse(new TextDecoder().decode(new Uint8Array(data,20,size)))
     // Avaturn exports are self-contained. Do not wait on arbitrary external texture or buffer URLs.
     if ([...(json.buffers??[]),...(json.images??[])].some(entry=>entry.uri && !entry.uri.startsWith('data:'))) return
-    return (await new GLTFLoader().parseAsync(data,'/models/')).scene
+    const model=(await gltfLoader.parseAsync(data,'/models/')).scene
+    model.traverse(node=>{
+      if(!(node instanceof T.Mesh))return
+      const materials=Array.isArray(node.material)?node.material:[node.material]
+      for(const material of materials) for(const value of Object.values(material)){
+        if(value instanceof T.Texture){value.anisotropy=8;value.needsUpdate=true}
+      }
+    })
+    return model
   }).catch(()=>undefined))
   return models.get(url)!
 }

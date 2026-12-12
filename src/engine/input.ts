@@ -4,7 +4,7 @@ import { type Action, type Game, type Seat } from './combat'
 export type InputMethod = 'keyboard'|'touch'|'gamepad'
 const first:Record<string,Action>={KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',KeyF:'light',KeyG:'heavy',KeyH:'block',KeyR:'special'}
 const second:Record<string,Action>={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',KeyJ:'light',KeyK:'heavy',KeyL:'block',KeyU:'special'}
-const solo:Record<string,Action>={...first,...second,KeyZ:'light',KeyX:'heavy',KeyC:'block',KeyV:'special'}
+const solo:Record<string,Action>={...first,...second,KeyZ:'light',KeyX:'heavy',KeyV:'special'}
 const deadzone=.24
 const pressed=(pad:Gamepad,index:number)=>!!pad.buttons[index]?.pressed
 

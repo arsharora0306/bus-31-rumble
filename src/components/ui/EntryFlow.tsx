@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { audio } from '../../audio/AudioManager'
+import { audio } from '../../audio/SoundEngine'
 export function OrientationCheck({next}:{next:()=>void}){
   useEffect(()=>{
     const check=()=>{if(!(matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0)||innerWidth>=innerHeight)next()}

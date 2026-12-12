@@ -1,3 +1,4 @@
+import { cameraMarkers, cameraNames, useCameraMode } from '../engine/camera'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { strikes } from '../engine/frameData'
 import { QualitySampler, useQuality } from '../engine/quality'
@@ -18,6 +19,7 @@ class SceneBoundary extends Component<{children:ReactNode,fallback:ReactNode},{f
 }
 function Camera({game}:{game:Game}) {
   const center=useRef(0)
+  const index=useCameraMode(s=>s.index)
   const reduced=useMemo(()=>matchMedia('(prefers-reduced-motion: reduce)').matches,[])
   useFrame(({camera,clock},dt)=>{
     if(!(camera instanceof T.PerspectiveCamera)) return
@@ -27,13 +29,15 @@ function Camera({game}:{game:Game}) {
     const cinematic=!reduced&&(game.cinematicUntil>game.elapsed||game.finishUntil>game.elapsed)
     const fast=a.dashUntil>game.clock||b.dashUntil>game.clock
     const width=Math.max(portrait?3.65:4.65,Math.abs(a.x-b.x)+2.32)+(fast?.75:0)-(cinematic?.55:0)
-    const z=width/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2))*Math.min(camera.aspect,1.35))+1.5
+    const framing=width/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2))*Math.min(camera.aspect,1.35))+1.5
+    const marker=cameraMarkers[cameraNames[index]]
+    const z=Math.max(marker[2],framing)
     camera.position.z=T.MathUtils.lerp(camera.position.z,z,1-Math.exp(-dt*9))
     const shake=reduced?0:Math.max(0,game.shakeUntil-game.elapsed)
     const orbit=cinematic?Math.sin(clock.elapsedTime*2.3)*1.1:0
-    camera.position.x=T.MathUtils.lerp(camera.position.x,center.current+orbit,1-Math.exp(-dt*8))+Math.sin(clock.elapsedTime*108)*shake*.18
-    camera.position.y=T.MathUtils.lerp(camera.position.y,cinematic?2.65:portrait?3.25:3.85,1-Math.exp(-dt*8))
-    camera.lookAt(center.current,portrait?1.04:1.24,0)
+    camera.position.x=T.MathUtils.lerp(camera.position.x,center.current+marker[0]+orbit,1-Math.exp(-dt*8))+Math.sin(clock.elapsedTime*108)*shake*.18
+    camera.position.y=T.MathUtils.lerp(camera.position.y,cinematic?3.4:Math.max(marker[1],portrait?3.8:4.1),1-Math.exp(-dt*8))
+    camera.lookAt(center.current,portrait?2.35:2.55,0)
   })
   return null
 }
@@ -146,24 +150,29 @@ function TrainingRanges({game}:{game:Game}){
     <mesh ref={node=>{attacks.current[seat]=node}}><boxGeometry/><meshBasicMaterial color="#ffba69" wireframe depthTest={false}/></mesh>
   </group>)}</>
 }
-function StadiumTruss(){
+function StadiumArena(){
   const [model,setModel]=useState<T.Group>()
   useEffect(()=>{
     let disposed=false
     let owned:T.Group|undefined
     const abort=new AbortController()
-    void fetch('/models/arena/stadium-truss.glb',{signal:abort.signal}).then(async response=>{
+    void fetch('/models/arena/stadium.glb',{signal:abort.signal}).then(async response=>{
       if(!response.ok)return
       const gltf=await new GLTFLoader().parseAsync(await response.arrayBuffer(),'/models/arena/')
       const release=()=>gltf.scene.traverse(node=>{
         if(node instanceof T.Mesh){node.geometry.dispose();for(const material of Array.isArray(node.material)?node.material:[node.material])material.dispose()}
       })
       if(disposed){release();return}
-      owned=gltf.scene;setModel(gltf.scene)
+      owned=gltf.scene
+      for(const name of cameraNames){
+        const marker=gltf.scene.getObjectByName(name)
+        if(marker)cameraMarkers[name]=[marker.position.x,marker.position.y,marker.position.z]
+      }
+      setModel(gltf.scene)
     }).catch(()=>{})
     return ()=>{disposed=true;abort.abort();owned?.traverse(node=>{if(node instanceof T.Mesh){node.geometry.dispose();for(const material of Array.isArray(node.material)?node.material:[node.material])material.dispose()}})}
   },[])
-  return model?<primitive object={model} dispose={null}/>:null
+  return model?<primitive object={model} dispose={null}/>:<group position={[0,1.1,0]}><Stadium/><Ring/></group>
 }
 function FighterLighting({game}:{game:Game}){
   const rigs=useRef<(T.Group|null)[]>([])
@@ -281,14 +290,14 @@ export function ArenaScene({game,onReady,uploads}:{game:Game,onReady:()=>void,up
     <img src={'/portraits/'+fighters[p.fighter].id+'.jpeg'} alt={fighters[p.fighter].name}/>
   </div>)}</div>
   return <div className="arena"><SceneBoundary fallback={fallback}>
-    {lost||typeof WebGL2RenderingContext==='undefined'?fallback:<Canvas fallback={fallback} camera={{position:[0,3.7,9],fov:37}} dpr={tier==='Low'?.75:tier==='Medium'?1:1.35} gl={{antialias:low,toneMapping:T.ACESFilmicToneMapping,powerPreference:low?'low-power':'high-performance'}}>
+    {lost||typeof WebGL2RenderingContext==='undefined'?fallback:<Canvas fallback={fallback} camera={{position:[0,3.7,9],fov:37}} dpr={tier==='Low'?1:tier==='Medium'?Math.min(devicePixelRatio||1,1.5):Math.min(devicePixelRatio||1,2.5)} gl={{antialias:low,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.15,powerPreference:low?'low-power':'high-performance'}}>
       <RenderMetrics/><ContextMonitor onLoss={()=>setLost(true)}/><Camera game={game}/>
       <color attach="background" args={['#100d10']}/><fog attach="fog" args={['#100d10',11,31]}/>
       <ambientLight intensity={1.65}/><directionalLight position={[0,6,4]} color="#fff0cf" intensity={2.6}/>
       <pointLight position={[-4,2,-2]} color="#e9ac65" intensity={22}/><pointLight position={[4,2,-2]} color="#bb4240" intensity={19}/>
-      <Stadium/><StadiumTruss/><FighterLighting game={game}/><Ring/><PowerCore game={game}/><TrainingRanges game={game}/>
+      <StadiumArena/><group position={[0,1.1,0]}><FighterLighting game={game}/><PowerCore game={game}/><TrainingRanges game={game}/>
       <Combatant game={game} seat={0} url={uploads[0]}/><Combatant game={game} seat={1} url={uploads[1]}/>
-      <Effects sparks={game.sparks} elapsed={game.elapsed}/>
+      <Effects sparks={game.sparks} elapsed={game.elapsed}/></group>
       {tier==='High'&&!low&&<EffectComposer multisampling={0}><Bloom intensity={.43} luminanceThreshold={.88} mipmapBlur/><Vignette eskil={false} offset={.18} darkness={.63}/></EffectComposer>}
     </Canvas>}
   </SceneBoundary></div>

@@ -1,10 +1,11 @@
+import { cycleCamera, cameraNames, useCameraMode } from '../../engine/camera'
 import { TrainingPanel } from './TrainingPanel'
 import { DebugOverlay } from './DebugOverlay'
 import { telemetry } from '../../engine/telemetry'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { motion } from 'framer-motion'
 import { fighters } from '../../assets'
-import { audio } from '../../audio/AudioManager'
+import { audio } from '../../audio/SoundEngine'
 import { meterCost, type Game, type Seat } from '../../engine/combat'
 import type { Inputs, InputMethod } from '../../engine/input'
 import { useFight } from '../../engine/store'
@@ -31,6 +32,7 @@ function Health({game,seat}:{game:Game,seat:Seat}){
 }
 export function FightScreen({game,inputs,method,uploads,exit,command}:{game:Game,inputs:Inputs,method:InputMethod,uploads:[string|undefined,string|undefined],exit:()=>void,command:React.MutableRefObject<()=>void>}){
   useFight(s=>s.frame)
+  const cameraIndex=useCameraMode(s=>s.index)
   const [touch,setTouch]=useState<'auto'|'on'|'off'>('auto')
   const [intro,setIntro]=useState(true)
   const arenaReady=useRef(false), resume=useRef(false), lastStep=useRef(0)
@@ -71,6 +73,7 @@ export function FightScreen({game,inputs,method,uploads,exit,command}:{game:Game
     }
     raf=requestAnimationFrame(tick)
     const down=(e:KeyboardEvent)=>{
+      if(e.code==='KeyC'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!(e.target instanceof HTMLInputElement)&&!(e.target instanceof HTMLSelectElement)){e.preventDefault();cycleCamera();return}
       if(e.code==='Enter'&&game.phase!=='fight'&&e.target===document.body){e.preventDefault();if(!e.repeat) command.current()}
       else inputs.key(e,true)
     }
@@ -89,6 +92,7 @@ export function FightScreen({game,inputs,method,uploads,exit,command}:{game:Game
   const label=game.finishLabel
   const winner=game.mode==='arcade'&&game.phase==='match'&&game.wins[0]>=2?'GAUNTLET CLEARED':game.winner<0?'DRAW':fighters[game.players[game.winner].fighter].name.toUpperCase()+' WINS'
   return <main className={'fight '+(showTouch?'has-touch':'')}>
+    <button className="camera-switch utility" onClick={cycleCamera}>C · {cameraNames[cameraIndex].replace('CAM_','')}</button>
     <Suspense fallback={<div className="arena arena-loading" aria-label="Loading arena"/>}><Arena game={game} onReady={markReady} uploads={uploads}/></Suspense>
     {game.mode==='training'&&<TrainingPanel game={game} exit={exit} reset={()=>{inputs.clear();game.resetTraining()}}/>}<DebugOverlay/><header className="hud"><Health game={game} seat={0}/><div className={'timer tabular-nums '+(game.remaining<=10?'low-time':'')} aria-label="Round timer">{String(Math.ceil(game.remaining)).padStart(2,'0')}</div><Health game={game} seat={1}/></header>
     {game.mode==='arcade'&&!finish&&<div className="streak">GAUNTLET {game.gauntlet}/3</div>}

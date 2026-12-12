@@ -238,3 +238,12 @@ select{color:#f6e4d1;background:#211818;border:1px solid #85624482;border-radius
 .roster-strip img{height:clamp(48px,8vw,91px);width:100%;object-fit:cover;object-position:50% 25%}
 .roster-strip span{display:block;padding:4px;font:11px var(--mono)}
 .room-invite{max-width:1350px;margin:10px auto;display:flex;justify-content:center;align-items:center;gap:12px;color:#edc28a}
+
+:root{font-family:'Barlow Condensed',sans-serif;background:#0B0F19;color:#f2e4c9}
+button,select,input{font-family:'Barlow Condensed',sans-serif}
+.access-panel,.result-panel,.nameplate,.training-panel,.party-connect{background:#0B0F19;border:1px solid #8e8169;border-radius:0;backdrop-filter:none}
+.primary,.utility,.mode-card,.select-actions select{border-radius:0;clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%)}
+.screen,.hub,.select-screen{background:#0B0F19}
+.mode-card{background:linear-gradient(135deg,#20232a,#0B0F19 70%);border-color:#8e8169}
+.camera-switch{position:absolute;z-index:4;bottom:16px;left:18px;font:italic 900 16px 'Barlow Condensed',sans-serif;letter-spacing:.07em}
+.has-touch .camera-switch{bottom:auto;top:137px}

@@ -64,3 +64,16 @@ Added a delayed health-loss trail. The trail holds for 320 ms before easing to c
 Implemented separate gate, mobile orientation bypass, press-enter video page, sequential P1/P2 selection, re-pick and explicit FIGHT launch, explicit post-match presentation state, horizontal ten-fighter roster and six-character Party codes. The existing versus clash is retained as an intermediate state. Replaced the default passcode with arsh#122 and changed failure lockout to five attempts and 15 seconds; server HttpOnly gating remains in place.
 
 Added Vite Mixamo manifest scanning and runtime retargeting selection. Added original generated stadium truss GLB, tiered stand geometry, entrance structures and tracking face-fill lights. Added static MP3 routing for existing licensed audio; ElevenLabs-generated take could not be downloaded. See docs/SCREEN-FLOW.md for actual tool errors and remaining gaps. No complete online matchmaking, Blender export, Figma token import or real-device verification is claimed.
+
+## Cloud stadium generation and camera revision
+Generated the complete original championship stadium using pure Node/Three.js GLTFExporter. public is a repository symlink to the configured Vite public directory web/public, so both requested and canonical asset paths refer to the same file. The exported 6,323,000-byte GLB uses 12 merged material meshes with a raised blue octagon, low-opacity chain-link strands, apron panels, stairs, table/chairs, hardwood plank marks, red carpet, blue seats, concrete tiers, LED ribbon, steel truss, 24 emissive spotlight fixtures, original text emblem and six named spawn/camera nodes.
+
+Runtime loads the stadium and keeps native R3F geometry as fallback. Presentation shifts fighters, lights, cores and effects up 1.1 m without changing simulation positions or combat timing. C/button cycles named cameras with smooth framing and existing impact response. Camera distance can exceed the named marker when needed to keep both fighters in view.
+
+Added local Draco decoders, GLTFLoader decoder registration and useGLTF decoder path, anisotropy 8, exposure 1.15, and sharper tiered DPR up to 2.5. These increase GPU cost and require real-device measurement. All ten existing GLBs were checked for skin/joint data. Real-device rendering and retargeting still require visual verification.
+
+SoundEngine.ts is the public entrypoint for the existing free Web Audio synthesis, bundled CC0 sample layering and local announcer fallback. No ElevenLabs network service or API key is used at runtime.
+
+Typography now uses Barlow Condensed for controls and strong solid obsidian broadcast panels, metallic borders and chamfered corners. Added a Mode Hub controls drawer. Full arena-to-arena online multiplayer remains unfinished; Party QR control is preserved.
+
+Validation: stadium binary/header, six transforms, merged mesh count, ten skinned models and decoder files passed. Production build and deterministic/combat/training/gate/manifest/Party schema suites passed. No physical-phone or sustained 60 FPS result is claimed.

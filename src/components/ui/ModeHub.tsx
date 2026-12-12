@@ -2,7 +2,7 @@ import { useRef, type PointerEvent } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import type { Difficulty } from '../../engine/ai'
 import type { GameMode } from '../../engine/combat'
-import { audio } from '../../audio/AudioManager'
+import { audio } from '../../audio/SoundEngine'
 
 const modes = [
   { id:'arcade', title:'VS CPU', sub:'Arcade Gauntlet', description:'Take on a frame-aware opponent.', color:'#e8ac65' },
@@ -43,6 +43,11 @@ export function ModeHub({difficulty,change,choose}:{difficulty:Difficulty,change
     <header><h1>AA <em>FIGHTERS</em></h1><label>CPU difficulty <select value={difficulty} onChange={e=>{change(e.target.value as Difficulty);audio.play('menu')}}>
       <option>Rookie</option><option>Pro</option><option>Champion</option>
     </select></label></header>
+    <details className="how-to"><summary>HOW TO PLAY</summary>
+      <p>P1 WASD · F Light · G Heavy · H Guard · R Special. P2 Arrows · J Light · K Heavy · L Guard · U Special.</p>
+      <p>Double-tap left/right to dash. Down + Heavy sweeps. Light → Light → Heavy finishes a combo. C changes arena camera.</p>
+      <p>Choose Party Mode, scan the QR for your player, enter the passcode on the phone, then lock fighters in order.</p>
+    </details>
     <h2>SELECT MODE</h2><button className="utility" onClick={()=>choose('training')}>Training</button>
     <div className="modes">{modes.map(mode=><Card key={mode.id} mode={mode} choose={()=>choose(mode.id)}/>)}</div>
   </motion.main>

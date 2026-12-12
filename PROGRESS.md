@@ -18,3 +18,6 @@ The list describes implementation status, not a claim that the overall overhaul 
 
 ## Screen-flow request
 Implemented gated video start, orientation screen, sequential roster selection, manifest-driven animations and original truss asset. Build and targeted gate/scanner/combat checks pass. Tool-specific blockers and remaining online matchmaking work are documented in docs/SCREEN-FLOW.md.
+
+## Cloud stadium delivery
+Full generated stadium.glb and canonical public symlink implemented. Camera marker switcher, elevated presentation, local Draco, anisotropy and SoundEngine entrypoint implemented. Solid obsidian/chamfered typography direction applied. New tests/stadium.mjs validates asset structure. Device visual review and online match host/join remain pending.

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { audio } from '../../audio/AudioManager'
+import { audio } from '../../audio/SoundEngine'
 
 export function Landing({enter}:{enter:()=>void}){
   const [state,setState]=useState<'idle'|'checking'|'rejected'|'unlocked'>('idle')

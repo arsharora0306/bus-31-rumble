@@ -35,3 +35,10 @@ An original announcer take was generated using the connected ElevenLabs account,
 
 ## Intro poster
 web/public/images/fighters/groupphoto.jpg is a still extracted from the user-supplied landing video. It is a fallback image, not a newly supplied group photograph.
+
+## Full Cloud-generated championship stadium
+Asset public/models/arena/stadium.glb (canonical directory web/public/models/arena).
+Author: AA FIGHTERS project. Source: scripts/build_stadium_glb.mjs. Original geometry, original AA branding and material parameters. The supplied reference informed spatial layout only. Text uses Three.js bundled Helvetiker bold typeface, whose upstream license notice is preserved with Three.js.
+
+## Draco browser decoders
+Assets web/public/draco. Source: Three.js examples/jsm/libs/draco/gltf from the installed Three.js distribution. Draco is Apache-2.0 licensed; the decoder README/license supplied by that distribution is retained.
