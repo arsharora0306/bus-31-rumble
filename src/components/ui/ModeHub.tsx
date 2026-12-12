@@ -39,7 +39,7 @@ function Card({mode,choose}:{mode:typeof modes[number],choose:()=>void}){
   </button>
 }
 export function ModeHub({difficulty,change,choose}:{difficulty:Difficulty,change:(v:Difficulty)=>void,choose:(mode:GameMode)=>void}){
-  return <motion.main className="hub screen" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}>
+  return <motion.main className="hub screen" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{type:'spring',stiffness:320,damping:28}}>
     <header><h1>AA <em>FIGHTERS</em></h1><label>CPU difficulty <select value={difficulty} onChange={e=>{change(e.target.value as Difficulty);audio.play('menu')}}>
       <option>Rookie</option><option>Pro</option><option>Champion</option>
     </select></label></header>

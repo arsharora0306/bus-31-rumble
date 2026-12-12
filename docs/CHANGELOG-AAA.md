@@ -77,3 +77,14 @@ SoundEngine.ts is the public entrypoint for the existing free Web Audio synthesi
 Typography now uses Barlow Condensed for controls and strong solid obsidian broadcast panels, metallic borders and chamfered corners. Added a Mode Hub controls drawer. Full arena-to-arena online multiplayer remains unfinished; Party QR control is preserved.
 
 Validation: stadium binary/header, six transforms, merged mesh count, ten skinned models and decoder files passed. Production build and deterministic/combat/training/gate/manifest/Party schema suites passed. No physical-phone or sustained 60 FPS result is claimed.
+
+## Root asset import and editorial presentation
+Fetched GitHub main commit 83090844b5aefc3aed89d7addc18768c7b28f0fd and copied all 40 root assets to public models/fighters, models/animations, images/fighters and video. Preserved original Mixamo filenames and excluded mesh_for_mixamo inputs from animation classification. Dikshant retains the diku portrait mapping. Intro now uses the exact imported introvideo.MP4 at /video/introvideo.mp4.
+
+Fighter loading uses local Draco and real textured GLBs, with 120 ms animation crossfades. Removed the in-canvas Html loading placeholder after headless QA reproduced React removeChild exceptions during scene transitions. Loading now leaves the avatar absent briefly rather than rendering a box mannequin.
+
+Rebuilt the stadium with light woven-color canvas, charcoal trim, natural wood, low-opacity front rail and mesh, and bright hemisphere/daylight fill. Updated the UI to self-hosted Anton and Space Grotesk with warm bone, carbon, acid lime and vermilion, hard borders and shadows. Applied spring roster entrances.
+
+Headless Chromium with SwiftShader completed gate → intro → mode → sequential selection → arena. Recorded Arsh with 7 skinned meshes, 39,173 vertices and 11 clips; Rudra with 8 skinned meshes, 23,367 vertices and 11 clips. Screenshots were reviewed. These are software-renderer correctness checks, not target-device performance measurements. The initial run exposed transition errors that were corrected before the passing rerun.
+
+Sites serves imported assets through same-origin authenticated Worker requests to the pinned GitHub root source, forwarding video Range requests. This avoids embedding 42 MB of fighter GLBs in the Worker script. Local Vite and static distributions serve the copied files directly. Existing original generated arena stays bundled.

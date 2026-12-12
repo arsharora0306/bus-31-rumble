@@ -247,3 +247,78 @@ button,select,input{font-family:'Barlow Condensed',sans-serif}
 .mode-card{background:linear-gradient(135deg,#20232a,#0B0F19 70%);border-color:#8e8169}
 .camera-switch{position:absolute;z-index:4;bottom:16px;left:18px;font:italic 900 16px 'Barlow Condensed',sans-serif;letter-spacing:.07em}
 .has-touch .camera-switch{bottom:auto;top:137px}
+
+/* Editorial streetwear system */
+:root{--display:'Anton',sans-serif;--mono:'JetBrains Mono',monospace;--sand:#CCFF00;--gold:#CCFF00;--crimson:#FF4D00;font-family:'Space Grotesk',sans-serif;background:#F4F3EF;color:#111111;color-scheme:light}
+body,button,input,select{font-family:'Space Grotesk',sans-serif}
+h1,h2,.emblem h1,.hub h1,.section-head h1,.mode-card strong,.timer,.combo,.fight-call,.result-panel h2{font-family:'Anton',sans-serif;font-style:normal;font-weight:400;letter-spacing:-.035em}
+.screen,.hub,.select-screen,.orientation-check{background:#F4F3EF;color:#111111}
+.hub h1 em,.emblem em{background:none;color:#111111;-webkit-text-fill-color:currentColor}
+.hub h2,.section-head h1,.selection-turn,.how-to,.move-list,.orientation-check h1{color:#111111}
+.primary{background:#CCFF00;color:#0A0A0A;border:2px solid #111111;box-shadow:4px 4px 0 #111111;text-shadow:none;border-radius:0;clip-path:none;font-style:normal;font-family:'Anton',sans-serif;font-weight:400}
+.primary:not(:disabled):hover{background:#d9ff40}
+.primary:active,.utility:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #111111}
+.utility,.video-upload,.upload-model{background:#F4F3EF;color:#111111;border:2px solid #111111;box-shadow:3px 3px 0 #111111;border-radius:0;clip-path:none}
+.utility:not(:disabled):hover{background:#CCFF00;color:#111111;border-color:#111111}
+.mode-card{--card:#111111!important;background:#F4F3EF;color:#111111;border:2px solid #111111;box-shadow:4px 4px 0 #111111;clip-path:none;transform:rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))}
+.mode-card.mode-local,.mode-card.mode-survival{background:#111111;color:#F4F3EF;--card:#F4F3EF!important}
+.mode-card:hover{background:#CCFF00;color:#111111;--card:#111111!important}
+.mode-card.mode-party:hover{background:#FF4D00}
+.mode-card::before{display:none}
+.mode-card strong,.mode-card>span,.mode-card small{color:inherit}
+.mode-card>span,.nameplate-top>span,.rage-label{border:1px solid currentColor;border-radius:9999px;padding:4px 8px;width:max-content}
+.mode-art{filter:none}
+.hub label{color:#111111}
+select{background:#F4F3EF;border:2px solid #111111;color:#111111;border-radius:0}
+.access-panel,.nameplate,.party-connect,.training-panel,.result-panel{background:#F4F3EF;color:#111111;border:2px solid #111111;border-radius:0;box-shadow:4px 4px 0 #111111}
+.access-panel h2,.access-panel label,.nameplate-top strong,.nameplate p,.fighter-stats span,.party-connect div span,.party-connect p,.move-table caption{color:#111111}
+.access-fields input{background:#fff;border:2px solid #111111;color:#111111}
+.access-panel:before,.access-panel:after,.embers,.security-grid{display:none}
+.landing{background:#F4F3EF;color:#111111}
+.emblem h1{color:#111111;filter:none}
+.emblem svg{fill:#111111;filter:none}
+.access-panel p,.inline-error{color:#c23600}
+.nameplate{--side:#111111}.plate-1{--side:#FF4D00}
+.nameplate-top .is-locked{background:#CCFF00;color:#111111;border:1px solid #111111}
+.roster-strip button{border:2px solid #111111;background:#F4F3EF;color:#111111}
+.roster-strip button.active{outline:3px solid #CCFF00;box-shadow:3px 3px 0 #111111}
+.roster-strip button.active span{background:#CCFF00;color:#111111}
+.party-connect{border:2px solid #111111}.room-invite{color:#111111}
+.volume{background:#F4F3EF;border:2px solid #111111;border-radius:0;box-shadow:3px 3px 0 #111111}.volume input{accent-color:#111111}
+.hud{filter:drop-shadow(0 2px 0 #111111)}
+.health-label{color:#111111;text-shadow:none}.health-label strong{color:#111111;background:#F4F3EF;padding:3px 5px}
+.health-track{border:2px solid #111111;background:#b9b7b0;border-radius:0}
+.health-0 .health-track i{background:#CCFF00}.health-1 .health-track i{background:#FF4D00}
+.health-track .damage-trail{background:#F4F3EF}
+.meter{border:1px solid #111111;background:#c5c4bf;border-radius:0}
+.meter i,.health-1 .meter i,.meter.rage-ready i{background:#111111}
+.timer{color:#111111;background:#F4F3EF;border:2px solid #111111;text-shadow:none;padding:2px}
+.timer.low-time{background:#FF4D00;color:#111111}
+.combo{color:#111111;background:#CCFF00;text-shadow:none;width:max-content;padding:5px}
+.health-1 .combo{margin-left:auto;background:#FF4D00}
+.rage-label{color:#111111;background:#CCFF00}
+.pips i{background:#F4F3EF;border:1px solid #111111}.pips .won{background:#111111;border-color:#111111}
+.fight-call,.fight-call.finish{color:#111111;background:#CCFF00;border:2px solid #111111;box-shadow:6px 6px 0 #111111;padding:16px;text-shadow:none}
+.fight-call small{color:#111111}.fight-call.finish{background:#FF4D00}
+.rage-cut{box-shadow:inset 0 0 0 12px #FF4D00;opacity:.45}
+.streak,.core-label{background:#F4F3EF;color:#111111;border:2px solid #111111}.streak span{color:#111111}
+.faceoff-label{color:#F4F3EF;text-shadow:3px 3px #111111}.faceoff-label b{color:#CCFF00}
+.clash-bolt svg{stroke:#FF4D00;filter:none}
+.damage-pop{color:#111111;background:#CCFF00;padding:4px;text-shadow:none}
+.attack-pad button,.dpad span{background:#F4F3EFdf;color:#111111;border:2px solid #111111;box-shadow:3px 3px 0 #111111;border-radius:0}
+.attack-pad .heavy,.attack-pad .special.ready{border-color:#111111}
+.attack-pad .held,.dpad .held{background:#CCFF00;color:#111111;box-shadow:none}
+.fighter-loading{display:grid;gap:4px;background:#F4F3EF;border:2px solid #111111;color:#111111;padding:6px;font-size:12px}
+.fighter-loading img{width:65px;height:84px;object-fit:cover}
+.result-panel p{color:#111111}.result-panel .primary{margin-top:10px}
+:focus-visible{outline:3px solid #FF4D00;outline-offset:4px}
+
+.phone-pad,.phone-1,.phone-invalid{background:#F4F3EF;color:#111111;--player:#CCFF00}
+.phone-1{--player:#FF4D00}
+.phone-pad header strong,.phone-pad header span,.rotate-hint{color:#111111}
+.phone-pad header button{background:#F4F3EF;color:#111111;border:2px solid #111111;border-radius:0;box-shadow:3px 3px 0 #111111}
+.phone-pad .attack-pad button,.phone-pad .dpad span{background:#F4F3EF;border:2px solid #111111;border-radius:0;color:#111111;box-shadow:4px 4px 0 #111111}
+.phone-pad .attack-pad .special{background:var(--player);color:#111111}
+.phone-pad .attack-pad .held,.phone-pad .dpad .held{background:var(--player);color:#111111;box-shadow:none}
+.rotate-device{border-color:#111111}
+.video-edge h1{color:#F4F3EF;filter:drop-shadow(3px 3px 0 #111111)}

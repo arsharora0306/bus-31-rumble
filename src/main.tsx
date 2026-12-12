@@ -1,3 +1,6 @@
+import '@fontsource/anton/latin-400.css'
+import '@fontsource/space-grotesk/latin-400.css'
+import '@fontsource/space-grotesk/latin-600.css'
 import { OrientationCheck, VideoStart } from './components/ui/EntryFlow'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'

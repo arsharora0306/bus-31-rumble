@@ -1,4 +1,4 @@
-import { assets, media } from './game-assets.js'
+import { assets, media, rootAssets, rootRevision } from './game-assets.js'
 import { access, hasPass } from './access.js'
 
 const mediaOrigin='https://raw.githubusercontent.com/arsharora0306/bus-31-rumble/cfb04e1e1c0b336f1a9d614174c745b5408cd4d4/web/public'
@@ -31,6 +31,24 @@ export default {
       }
       const body=request.method==='HEAD'?null:Uint8Array.from(atob(base64),c=>c.charCodeAt(0))
       return new Response(body,{headers})
+    }
+    if(Object.hasOwn(rootAssets,path)){
+      if(!await hasPass(request,env))return new Response(null,{status:401,headers:privateHeaders})
+      const headers={}
+      const range=request.headers.get('Range')
+      if(range)headers.Range=range
+      try{
+        const upstream=await fetch('https://raw.githubusercontent.com/arsharora0306/bus-31-rumble/'+rootRevision+'/'+encodeURIComponent(rootAssets[path]),{method:request.method,headers})
+        if(upstream.ok){
+          const output=new Headers(upstream.headers)
+          output.set('Cache-Control','private, max-age=3600')
+          output.set('X-Content-Type-Options','nosniff')
+          if(path.endsWith('.mp4'))output.set('Content-Type','video/mp4')
+          if(path.endsWith('.glb'))output.set('Content-Type','model/gltf-binary')
+          return new Response(upstream.body,{status:upstream.status,headers:output})
+        }
+      }catch{/* Client displays an asset error instead of a primitive fighter. */}
+      return new Response('Asset temporarily unavailable',{status:502,headers:privateHeaders})
     }
     if(Object.hasOwn(media,path)){
       if(!await hasPass(request,env)) return new Response(null,{status:401,headers:privateHeaders})

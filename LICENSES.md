@@ -42,3 +42,10 @@ Author: AA FIGHTERS project. Source: scripts/build_stadium_glb.mjs. Original geo
 
 ## Draco browser decoders
 Assets web/public/draco. Source: Three.js examples/jsm/libs/draco/gltf from the installed Three.js distribution. Draco is Apache-2.0 licensed; the decoder README/license supplied by that distribution is retained.
+
+## Root asset import, December 12
+The user identified the repository-root fighter models, portraits, Mixamo files and intro video as their game assets and requested their reuse. Exactly 40 files were imported from arsharora0306/bus-31-rumble at commit 83090844b5aefc3aed89d7addc18768c7b28f0fd. scripts/root-asset-source.json records every original filename and destination. Their original project provenance applies. The mesh_for_mixamo FBX is retained as an input file and excluded by the runtime manifest scanner.
+
+## Editorial typography
+Anton — Vernon Adams; SIL Open Font License, self-hosted via @fontsource/anton. Source https://fonts.google.com/specimen/Anton
+Space Grotesk — Florian Karsten; SIL Open Font License, self-hosted via @fontsource/space-grotesk. Source https://fonts.google.com/specimen/Space+Grotesk

@@ -10,18 +10,20 @@ globalThis.FileReader=class{
 }
 const scene=new T.Scene();scene.name='AA_CHAMPIONSHIP_STADIUM'
 const mats={
-  apron:new T.MeshStandardMaterial({color:'#12141A',roughness:.87}),
-  blue:new T.MeshStandardMaterial({color:'#2563EB',roughness:.91}),
+  apron:new T.MeshStandardMaterial({color:'#18181B',roughness:.87}),
+  blue:new T.MeshStandardMaterial({color:'#E2E8F0',roughness:.91}),
   seat:new T.MeshStandardMaterial({color:'#1D4ED8',roughness:.47,metalness:.12}),
   steel:new T.MeshStandardMaterial({color:'#8e969e',metalness:.8,roughness:.32}),
   concrete:new T.MeshStandardMaterial({color:'#55565d',roughness:.96}),
-  wood:new T.MeshStandardMaterial({color:'#8B5A2B',roughness:.67}),
+  wood:new T.MeshStandardMaterial({color:'#A16207',roughness:.67}),
   gold:new T.MeshStandardMaterial({color:'#d4a55e',roughness:.4,metalness:.58}),
   red:new T.MeshStandardMaterial({color:'#9e292e',roughness:.86}),
-  black:new T.MeshStandardMaterial({color:'#18191e',roughness:.57}),
+  black:new T.MeshStandardMaterial({color:'#1E293B',roughness:.57}),
   white:new T.MeshStandardMaterial({color:'#f4f1df',roughness:.5}),
   lamp:new T.MeshStandardMaterial({color:'#ffffff',emissive:'#fff8e7',emissiveIntensity:2}),
-  fence:new T.MeshStandardMaterial({color:'#9aa2ad',metalness:.65,roughness:.4,transparent:true,opacity:.16,depthWrite:false}),
+  frontRail:new T.MeshStandardMaterial({color:'#1E293B',transparent:true,opacity:.13,depthWrite:false,roughness:.6}),
+  frontFence:new T.MeshStandardMaterial({color:'#64748B',transparent:true,opacity:.05,depthWrite:false,metalness:.75,roughness:.35}),
+  fence:new T.MeshStandardMaterial({color:'#64748B',metalness:.75,roughness:.35,transparent:true,opacity:.16,depthWrite:false}),
 }
 const batches=new Map()
 function add(geometry,material,position=[0,0,0],rotation=[0,0,0]){
@@ -53,7 +55,7 @@ for(let i=0;i<8;i++){
   const [ax,az]=points[i],[bx,bz]=points[(i+1)%8]
   beam([ax,1.1,az],[ax,3.15,az],.08,mats.steel)
   box([.25,1.75,.25],[ax,2.05,az],i<4?mats.red:mats.black)
-  for(const y of [1.18,3.12])beam([ax,y,az],[bx,y,bz],.055,mats.black)
+  for(const y of [1.18,3.12])beam([ax,y,az],[bx,y,bz],.055,az>0&&bz>0?mats.frontRail:mats.black)
   // Crossing thin mesh strands with low-opacity material preserve fighter visibility.
   const width=Math.hypot(bx-ax,bz-az)
   for(let u=0;u<width;u+=.18){
@@ -61,7 +63,7 @@ for(let i=0;i<8;i++){
       const v=Math.min(width,u+1.88)
       const p=t=>[ax+(bx-ax)*t/width,az+(bz-az)*t/width]
       const [x1,z1]=p(u),[x2,z2]=p(v)
-      beam([x1,slope>0?1.2:3.08,z1],[x2,slope>0?1.2+(v-u):3.08-(v-u),z2],.004,mats.fence)
+      beam([x1,slope>0?1.2:3.08,z1],[x2,slope>0?1.2+(v-u):3.08-(v-u),z2],.004,az>0&&bz>0?mats.frontFence:mats.fence)
     }
   }
   const mid=[(ax+bx)/2,(az+bz)/2]
@@ -105,7 +107,7 @@ const font=new FontLoader().parse(JSON.parse(await readFile('node_modules/three/
 const logo=new TextGeometry('AA FIGHTERS',{font,size:.48,depth:.003,curveSegments:3})
 logo.computeBoundingBox()
 const width=logo.boundingBox.max.x-logo.boundingBox.min.x
-add(logo,mats.white,[-width/2,1.11,.22],[-Math.PI/2,0,0])
+add(logo,mats.black,[-width/2,1.11,.22],[-Math.PI/2,0,0])
 for(const [material,geometries]of batches){
   const merged=mergeGeometries(geometries,false)
   const mesh=new T.Mesh(merged,material);mesh.name='Stadium_'+Object.keys(mats).find(key=>mats[key]===material);scene.add(mesh)

@@ -10,7 +10,7 @@ const styles=['Pressure Boxing','Counter Striker','Rushdown','Power Grappling','
 
 export function FaceOff({pair,kicks,uploads,start}:{pair:[number,number],kicks:[number,number],uploads:[string|undefined,string|undefined],start:()=>void}){
   useEffect(()=>{const timer=setTimeout(start,2000);return ()=>clearTimeout(timer)},[start])
-  return <motion.main className="faceoff" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}>
+  return <motion.main className="faceoff" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{type:'spring',stiffness:320,damping:28}}>
     <Suspense fallback={<div className="select-stage"/>}><Stage pair={pair} locked={[true,true]} kicks={kicks} uploads={uploads} versus/></Suspense>
     <div className="clash-bolt" aria-hidden="true"><svg viewBox="0 0 120 500" preserveAspectRatio="none"><path d="M83 0 37 121 75 164 42 239 77 273 17 421 36 455 14 500"/></svg></div>
     <div className="faceoff-label"><strong>{fighters[pair[0]].name}</strong><b>VS</b><strong>{fighters[pair[1]].name}</strong></div>
@@ -18,11 +18,11 @@ export function FaceOff({pair,kicks,uploads,start}:{pair:[number,number],kicks:[
 }
 
 export function FighterSelect({mode,pair,locked,kicks,uploads,room,connected,status,error,choose,lock,upload,back,unlock,launch}:{mode:GameMode,pair:[number,number],locked:[boolean,boolean],kicks:[number,number],uploads:[string|undefined,string|undefined],room?:Room,connected:[boolean,boolean],status:string,error:string,choose:(seat:Seat,index:number)=>void,lock:(seat:Seat)=>void,upload:(seat:Seat,file:File)=>void,back:()=>void,unlock:()=>void,launch:()=>void}){
-  return <motion.main className="select-screen screen" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}>
+  return <motion.main className="select-screen screen" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{type:'spring',stiffness:320,damping:28}}>
     <header className="section-head"><button className="utility" onClick={back}>Modes</button><h1>FIGHTER SELECT</h1></header>
     <p className="selection-turn">{locked[0]?(locked[1]?'FIGHTERS READY':'PLAYER 2 SELECTING'):'PLAYER 1 SELECTING'}</p>
     <div className="select-deck">
-      <Suspense fallback={<div className="select-stage select-backup">{pair.map((i,p)=><img key={p} src={'/portraits/'+fighters[i].id+'.jpeg'} alt={fighters[i].name}/>)}</div>}>
+      <Suspense fallback={<div className="select-stage select-backup">{pair.map((i,p)=><img key={p} src={'/images/fighters/'+fighters[i].id+'.jpeg'} alt={fighters[i].name}/>)}</div>}>
         <Stage pair={pair} locked={locked} kicks={kicks} uploads={uploads}/>
       </Suspense>
       <div className="nameplates">{([0,1] as const).map(seat=>{
@@ -37,9 +37,9 @@ export function FighterSelect({mode,pair,locked,kicks,uploads,room,connected,sta
     </div>
     <div className="roster-strip" role="group" aria-label="Fighter roster">{fighters.map((fighter,index)=>{
       const seat:Seat=locked[0]?1:0
-      return <button key={fighter.id} className={pair[seat]===index?'active':''} disabled={locked[1]} onClick={()=>choose(seat,index)}>
-        <img src={'/portraits/'+fighter.id+'.jpeg'} alt=""/><span>{fighter.id==='diku'?'Dikshant':fighter.name}</span>
-      </button>
+      return <motion.button initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{type:'spring',stiffness:320,damping:28,delay:index*.025}} whileTap={{scale:.96}} key={fighter.id} className={pair[seat]===index?'active':''} disabled={locked[1]} onClick={()=>choose(seat,index)}>
+        <img src={'/images/fighters/'+fighter.id+'.jpeg'} alt=""/><span>{fighter.id==='diku'?'Dikshant':fighter.name}</span>
+      </motion.button>
     })}</div>
     <div className="select-actions">{([0,1] as const).map(seat=><section key={seat} className={'select-actions-seat seat-'+seat} aria-label={'Player '+(seat+1)+' selection'}>
       <select aria-label={'Player '+(seat+1)+' fighter'} value={pair[seat]} disabled={locked[seat]||seat===1&&!locked[0]} onChange={e=>choose(seat,Number(e.target.value))}>

@@ -30,7 +30,7 @@ export function VideoStart({next}:{next:()=>void}){
   },[])
   return <main className={'video-start '+(started?'start-flash':'')} onPointerDown={()=>{if(video.current?.muted){video.current.muted=false;setMuted(false)}}}>
     <img className="intro-poster" src="/images/fighters/groupphoto.jpg" alt=""/>
-    {!failed&&<video ref={video} className="intro-video" src="/landing-bg.mp4" muted={muted} autoPlay playsInline loop onError={()=>setFailed(true)}/>}
+    {!failed&&<video ref={video} className="intro-video" src="/video/introvideo.mp4" muted={muted} autoPlay playsInline loop onError={()=>setFailed(true)}/>}
     <div className="video-edge"><h1>AA <em>FIGHTERS</em></h1><button className="primary" onClick={start}>[ PRESS ENTER ] <span>START FIGHT</span></button></div>
     <div className="video-tools"><button className="utility" onClick={e=>{e.stopPropagation();setMuted(v=>!v)}}>{muted?'Unmute video':'Mute video'}</button><button className="utility" onClick={start}>Skip</button></div>
   </main>

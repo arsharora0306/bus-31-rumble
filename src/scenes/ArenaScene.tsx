@@ -83,7 +83,7 @@ function Combatant({game,seat,url}:{game:Game,seat:Seat,url?:string}) {
         <torusGeometry args={[.59+index*.08,.017,6,35,Math.PI*1.55]}/><meshBasicMaterial color={seat===0?[2.1,1.15,.32]:[1.9,.35,.23]} toneMapped={false} transparent opacity={.67}/>
       </mesh>)}</group>
       <group ref={avatar}>
-      <SceneBoundary fallback={<Fallback fighter={fighter} game={game} seat={seat}/>}>
+      <SceneBoundary fallback={null}>
         <Avatar fighter={fighter} game={game} seat={seat} url={url}/>
       </SceneBoundary>
     </group></group>
@@ -160,9 +160,33 @@ function StadiumArena(){
       if(!response.ok)return
       const gltf=await new GLTFLoader().parseAsync(await response.arrayBuffer(),'/models/arena/')
       const release=()=>gltf.scene.traverse(node=>{
-        if(node instanceof T.Mesh){node.geometry.dispose();for(const material of Array.isArray(node.material)?node.material:[node.material])material.dispose()}
+        if(node instanceof T.Mesh){node.geometry.dispose();for(const material of Array.isArray(node.material)?node.material:[node.material]){
+          if(material instanceof T.MeshStandardMaterial)material.map?.dispose()
+          material.dispose()
+        }}
       })
       if(disposed){release();return}
+      const canvas=document.createElement('canvas')
+      canvas.width=canvas.height=512
+      const context=canvas.getContext('2d')!
+      context.fillStyle='#ffffff';context.fillRect(0,0,512,512)
+      context.strokeStyle='#737c8910';context.lineWidth=.5
+      for(let i=0;i<512;i+=3){
+        context.beginPath();context.moveTo(i,0);context.lineTo(i,512);context.stroke()
+        context.beginPath();context.moveTo(0,i);context.lineTo(512,i);context.stroke()
+      }
+      context.strokeStyle='#4c53611b';context.lineWidth=1.3
+      for(let i=0;i<30;i++){
+        const x=(i*137)%512,y=(i*97)%512
+        context.beginPath();context.arc(x,y,9+i%16,i*.3,i*.3+.6);context.stroke()
+      }
+      const weave=new T.CanvasTexture(canvas)
+      weave.colorSpace=T.SRGBColorSpace;weave.anisotropy=8
+      gltf.scene.traverse(node=>{
+        if(node instanceof T.Mesh&&node.name==='Stadium_blue'&&node.material instanceof T.MeshStandardMaterial){
+          node.material.map=weave;node.material.needsUpdate=true
+        }
+      })
       owned=gltf.scene
       for(const name of cameraNames){
         const marker=gltf.scene.getObjectByName(name)
@@ -170,7 +194,10 @@ function StadiumArena(){
       }
       setModel(gltf.scene)
     }).catch(()=>{})
-    return ()=>{disposed=true;abort.abort();owned?.traverse(node=>{if(node instanceof T.Mesh){node.geometry.dispose();for(const material of Array.isArray(node.material)?node.material:[node.material])material.dispose()}})}
+    return ()=>{disposed=true;abort.abort();owned?.traverse(node=>{if(node instanceof T.Mesh){node.geometry.dispose();for(const material of Array.isArray(node.material)?node.material:[node.material]){
+          if(material instanceof T.MeshStandardMaterial)material.map?.dispose()
+          material.dispose()
+        }}})}
   },[])
   return model?<primitive object={model} dispose={null}/>:<group position={[0,1.1,0]}><Stadium/><Ring/></group>
 }
@@ -183,8 +210,8 @@ function FighterLighting({game}:{game:Game}){
     }
   })
   return <>{([0,1] as const).map(seat=><group key={seat} ref={node=>{rigs.current[seat]=node}}>
-    <pointLight position={[-.8,2.8,2]} intensity={5.2} distance={4.4} color="#ffe1bf"/>
-    <pointLight position={[.8,2.5,-1]} intensity={6.1} distance={3.5} color="#b7c9ed"/>
+    <pointLight position={[-.8,2.8,2]} intensity={5.2} distance={4.4} color="#FFFBEB"/>
+    <pointLight position={[.8,2.5,-1]} intensity={6.1} distance={3.5} color="#E0F2FE"/>
     <pointLight position={[0,1.9,2.4]} intensity={3.2} distance={3.5} color="#fff0e0"/>
   </group>)}</>
 }
@@ -287,13 +314,13 @@ export function ArenaScene({game,onReady,uploads}:{game:Game,onReady:()=>void,up
   const low=useMemo(()=>matchMedia('(pointer: coarse), (prefers-reduced-motion: reduce)').matches,[])
   useEffect(onReady,[onReady])
   const fallback=<div className="arena-fallback">{game.players.map((p,i)=><div className="flat-fighter" key={i} style={{left:50+p.x*8+'%',top:51+p.z*5-p.y*11+'%',transform:`translate(-50%,-50%) rotate(${p.move==='down'?p.facing*-75:p.move==='hit'?p.facing*-13:0}deg)`}}>
-    <img src={'/portraits/'+fighters[p.fighter].id+'.jpeg'} alt={fighters[p.fighter].name}/>
+    <img src={'/images/fighters/'+fighters[p.fighter].id+'.jpeg'} alt={fighters[p.fighter].name}/>
   </div>)}</div>
   return <div className="arena"><SceneBoundary fallback={fallback}>
-    {lost||typeof WebGL2RenderingContext==='undefined'?fallback:<Canvas fallback={fallback} camera={{position:[0,3.7,9],fov:37}} dpr={tier==='Low'?1:tier==='Medium'?Math.min(devicePixelRatio||1,1.5):Math.min(devicePixelRatio||1,2.5)} gl={{antialias:low,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.15,powerPreference:low?'low-power':'high-performance'}}>
+    {lost||typeof WebGL2RenderingContext==='undefined'?fallback:<Canvas fallback={fallback} camera={{position:[0,3.7,9],fov:37}} dpr={tier==='Low'?1:tier==='Medium'?Math.min(devicePixelRatio||1,1.5):Math.min(devicePixelRatio||1,2.5)} gl={{antialias:low,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.08,powerPreference:low?'low-power':'high-performance'}}>
       <RenderMetrics/><ContextMonitor onLoss={()=>setLost(true)}/><Camera game={game}/>
-      <color attach="background" args={['#100d10']}/><fog attach="fog" args={['#100d10',11,31]}/>
-      <ambientLight intensity={1.65}/><directionalLight position={[0,6,4]} color="#fff0cf" intensity={2.6}/>
+      <color attach="background" args={['#c5c9cd']}/><fog attach="fog" args={['#c5c9cd',24,65]}/>
+      <hemisphereLight args={['#F8FAFC','#475569',1.35]}/><ambientLight intensity={.7}/><directionalLight position={[0,6,4]} color="#fff0cf" intensity={2.6}/>
       <pointLight position={[-4,2,-2]} color="#e9ac65" intensity={22}/><pointLight position={[4,2,-2]} color="#bb4240" intensity={19}/>
       <StadiumArena/><group position={[0,1.1,0]}><FighterLighting game={game}/><PowerCore game={game}/><TrainingRanges game={game}/>
       <Combatant game={game} seat={0} url={uploads[0]}/><Combatant game={game} seat={1} url={uploads[1]}/>

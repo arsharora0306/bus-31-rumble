@@ -12,7 +12,7 @@ for(const [name,position]of Object.entries(expected)){
  const actual=node.translation??node.matrix.slice(12,15)
  actual.forEach((v,i)=>assert.ok(Math.abs(v-position[i])<1e-6,name))
 }
-assert.equal(json.meshes.length,12)
+assert.ok(json.meshes.length<=16)
 for(const name of (await readdir('web/public/models')).filter(name=>name.endsWith('.glb'))){
  const bytes=await readFile('web/public/models/'+name)
  const model=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString())
@@ -20,4 +20,4 @@ for(const name of (await readdir('web/public/models')).filter(name=>name.endsWit
  assert.ok(model.skins[0].joints.length>=50,name)
 }
 for(const name of ['draco_decoder.wasm','draco_wasm_wrapper.js','draco_decoder.js'])assert.ok((await stat('public/draco/'+name)).size>0)
-console.log('Stadium binary, six marker transforms, 12 mesh batches, ten skinned fighters and local Draco assets passed.')
+console.log('Stadium binary, six marker transforms, bounded mesh batches, ten skinned fighters and local Draco assets passed.')

@@ -6,3 +6,5 @@ export const cameraMarkers:Record<CameraName,[number,number,number]>={
 }
 export const useCameraMode=create<{index:number}>(()=>({index:0}))
 export const cycleCamera=()=>useCameraMode.setState(s=>({index:(s.index+1)%cameraNames.length}))
+
+export const cameraLabels=['BROADCAST','3/4 ACTION','CLOSE-UP','ARENA OVERVIEW'] as const

@@ -44,7 +44,7 @@ function loadModel(id:string,url=modelUrl(id)) {
     const json=JSON.parse(new TextDecoder().decode(new Uint8Array(data,20,size)))
     // Avaturn exports are self-contained. Do not wait on arbitrary external texture or buffer URLs.
     if ([...(json.buffers??[]),...(json.images??[])].some(entry=>entry.uri && !entry.uri.startsWith('data:'))) return
-    const model=(await gltfLoader.parseAsync(data,'/models/')).scene
+    const model=(await gltfLoader.parseAsync(data,'/models/fighters/')).scene
     model.traverse(node=>{
       if(!(node instanceof T.Mesh))return
       const materials=Array.isArray(node.material)?node.material:[node.material]
@@ -79,6 +79,7 @@ export function Avatar({fighter,game,seat,url,pose=false}: {fighter:Fighter,game
   const [state,setState]=useState<{id:string, scene:T.Object3D, mixer:T.AnimationMixer, clips:Map<Move,T.AnimationClip>} | undefined>()
   const recovery=useRef({wasDown:false,until:0})
   const active=useRef<{action:T.AnimationAction, stamp:number}|null>(null)
+  const reported=useRef('')
   const identity=url??fighter.id
   useEffect(()=>{
     let enabled=true
@@ -107,6 +108,12 @@ export function Avatar({fighter,game,seat,url,pose=false}: {fighter:Fighter,game
   },[fighter.id,url,identity])
   useFrame((_,dt)=>{
     if(!state || state.id!==identity || (game && game.impactUntil>game.elapsed)) return
+    if(import.meta.env.DEV&&reported.current!==identity){
+      let skinnedMeshes=0,vertices=0
+      state.scene.traverse(node=>{if(node instanceof T.SkinnedMesh){skinnedMeshes++;vertices+=node.geometry.attributes.position.count}})
+      window.dispatchEvent(new CustomEvent('aa-avatar-rendered',{detail:{id:fighter.id,skinnedMeshes,vertices,clips:state.clips.size}}))
+      reported.current=identity
+    }
     const player=game?.players[seat]
     const base=player?.move??(pose?'special':'idle')
     if(recovery.current.wasDown&&base!=='down')recovery.current.until=(game?.elapsed??0)+.24
@@ -127,12 +134,12 @@ export function Avatar({fighter,game,seat,url,pose=false}: {fighter:Fighter,game
       action.clampWhenFinished=!loop
       const previous=active.current?.action
       action.reset().setEffectiveTimeScale(loop ? 1 : Math.max(1,clip.duration/(liveMove==='special'?.66:.32))).play()
-      if(previous && previous!==action) previous.crossFadeTo(action,.055,false)
+      if(previous && previous!==action){previous.fadeOut(.12);action.fadeIn(.12)}
       active.current={action,stamp}
     }
     state.mixer.update(Math.min(dt,.05)*(game&&game.finishUntil>game.elapsed?.35:1))
   })
-  return state?.id===identity ? <primitive object={state.scene} dispose={null}/> : <Fallback fighter={fighter} game={game} seat={seat} pose={pose}/>
+  return state?.id===identity ? <primitive object={state.scene} dispose={null} userData={{fighterId:fighter.id,realAvatar:true,retargetedClips:state.clips.size}}/>  : null
 }
 export function Fallback({fighter,game,seat,pose=false}:{fighter:Fighter,game?:Game,seat:Seat,pose?:boolean}) {
   const body=useRef<T.Group>(null)

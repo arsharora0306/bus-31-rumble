@@ -44,12 +44,12 @@ function StageCamera({versus,kick}:{versus:boolean,kick:number}){
   return null
 }
 export default function SelectScene({pair,locked,kicks,uploads,versus=false}:{pair:[number,number],locked:[boolean,boolean],kicks:[number,number],uploads:[string|undefined,string|undefined],versus?:boolean}){
-  const fallback=<div className="select-backup">{pair.map((index,i)=><img key={i} alt={fighters[index].name} src={'/portraits/'+fighters[index].id+'.jpeg'}/>)}</div>
+  const fallback=<div className="select-backup">{pair.map((index,i)=><img key={i} alt={fighters[index].name} src={'/images/fighters/'+fighters[index].id+'.jpeg'}/>)}</div>
   return <div className="select-stage" aria-label={versus?'Fighter face-off':'3D fighter stage'}><Boundary fallback={fallback}>
     {typeof WebGL2RenderingContext==='undefined'?fallback:<Canvas fallback={fallback} camera={{fov:39,position:[0,2.4,8.5]}} dpr={[.8,1.25]} gl={{toneMapping:T.ACESFilmicToneMapping,antialias:false}}>
       <StageCamera versus={versus} kick={kicks[0]+kicks[1]}/>
-      <color attach="background" args={['#161318']}/><fog attach="fog" args={['#161318',7,17]}/>
-      <ambientLight intensity={1.15}/><pointLight position={[0,2.2,3]} color="#fff0d7" intensity={12} distance={8}/><pointLight position={[0,3,-2]} color="#9eb9e4" intensity={16} distance={7}/><directionalLight position={[0,5,3]} intensity={2.9} color="#ffeece"/>
+      <color attach="background" args={['#b8bdc3']}/><fog attach="fog" args={['#b8bdc3',18,35]}/>
+      <hemisphereLight args={['#F8FAFC','#475569',1.35]}/><ambientLight intensity={.6}/><pointLight position={[0,2.2,3]} color="#fff0d7" intensity={12} distance={8}/><pointLight position={[0,3,-2]} color="#9eb9e4" intensity={16} distance={7}/><directionalLight position={[0,5,3]} intensity={2.9} color="#ffeece"/>
       <spotLight position={[-2.3,5,1]} intensity={66} penumbra={.65} angle={.52} color="#ffc478"/>
       <spotLight position={[2.3,5,1]} intensity={58} penumbra={.65} angle={.52} color="#ff7970"/>
       <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.01,0]}><planeGeometry args={[20,12]}/><meshStandardMaterial color="#241f22" metalness={.59} roughness={.37}/></mesh>

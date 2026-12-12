@@ -21,3 +21,6 @@ Implemented gated video start, orientation screen, sequential roster selection, 
 
 ## Cloud stadium delivery
 Full generated stadium.glb and canonical public symlink implemented. Camera marker switcher, elevated presentation, local Draco, anisotropy and SoundEngine entrypoint implemented. Solid obsidian/chamfered typography direction applied. New tests/stadium.mjs validates asset structure. Device visual review and online match host/join remain pending.
+
+## Root asset and editorial delivery
+All 40 root assets imported and mapped. Bright stadium, real fighter models and bone/lime/vermilion UI implemented. Headless Chromium verified Arsh/Rudra skinned meshes and animations and captured reviewed screenshots. Initial Html transition failure corrected. Physical-phone visual quality, real network pairing and sustained FPS remain unverified.
