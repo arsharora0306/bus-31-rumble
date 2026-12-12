@@ -49,7 +49,7 @@ export default function SelectScene({pair,locked,kicks,uploads,versus=false}:{pa
     {typeof WebGL2RenderingContext==='undefined'?fallback:<Canvas fallback={fallback} camera={{fov:39,position:[0,2.4,8.5]}} dpr={[.8,1.25]} gl={{toneMapping:T.ACESFilmicToneMapping,antialias:false}}>
       <StageCamera versus={versus} kick={kicks[0]+kicks[1]}/>
       <color attach="background" args={['#161318']}/><fog attach="fog" args={['#161318',7,17]}/>
-      <ambientLight intensity={1.15}/><directionalLight position={[0,5,3]} intensity={2.9} color="#ffeece"/>
+      <ambientLight intensity={1.15}/><pointLight position={[0,2.2,3]} color="#fff0d7" intensity={12} distance={8}/><pointLight position={[0,3,-2]} color="#9eb9e4" intensity={16} distance={7}/><directionalLight position={[0,5,3]} intensity={2.9} color="#ffeece"/>
       <spotLight position={[-2.3,5,1]} intensity={66} penumbra={.65} angle={.52} color="#ffc478"/>
       <spotLight position={[2.3,5,1]} intensity={58} penumbra={.65} angle={.52} color="#ff7970"/>
       <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.01,0]}><planeGeometry args={[20,12]}/><meshStandardMaterial color="#241f22" metalness={.59} roughness={.37}/></mesh>

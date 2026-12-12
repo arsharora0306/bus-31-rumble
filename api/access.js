@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 export default async function handler(req,res){
   const host=req.headers.host||'localhost'
   const origin='https://'+host
-  const password=process.env.GAME_PASSWORD||'ARSH2026'
+  const password=process.env.GAME_PASSWORD||'arsh#122'
   const env={GAME_PASSWORD:password,GAME_SESSION_KEY:process.env.GAME_SESSION_KEY}
   if(!env.GAME_SESSION_KEY && process.env.VERCEL) {
     res.status(503).json({ok:false})

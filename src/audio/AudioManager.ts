@@ -40,7 +40,12 @@ export class AudioManager {
         const context=this.context
         this.preload=Promise.allSettled([...clips,...voices].map(async name=>{
           const prefix=clips.includes(name as Clip)?'.ogg':'.mp3'
-          const r=await fetch('/sounds/'+name+prefix)
+          const override:Partial<Record<Clip|Voice,string>>={
+            menu:'/audio/ui/hover.mp3',lock:'/audio/ui/confirm.mp3',
+            light:'/audio/combat/light.mp3',heavy:'/audio/combat/heavy.mp3',
+            guard:'/audio/combat/guard.mp3',ko:'/audio/combat/ko.mp3',
+          }
+          const r=await fetch(override[name]??('/sounds/'+name+prefix))
           if(r.ok) this.buffers.set(name,await context.decodeAudioData(await r.arrayBuffer()))
         })).then(()=>{})
       }

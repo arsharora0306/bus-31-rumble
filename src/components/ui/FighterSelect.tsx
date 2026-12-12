@@ -17,9 +17,10 @@ export function FaceOff({pair,kicks,uploads,start}:{pair:[number,number],kicks:[
   </motion.main>
 }
 
-export function FighterSelect({mode,pair,locked,kicks,uploads,room,connected,status,error,choose,lock,upload,back}:{mode:GameMode,pair:[number,number],locked:[boolean,boolean],kicks:[number,number],uploads:[string|undefined,string|undefined],room?:Room,connected:[boolean,boolean],status:string,error:string,choose:(seat:Seat,index:number)=>void,lock:(seat:Seat)=>void,upload:(seat:Seat,file:File)=>void,back:()=>void}){
+export function FighterSelect({mode,pair,locked,kicks,uploads,room,connected,status,error,choose,lock,upload,back,unlock,launch}:{mode:GameMode,pair:[number,number],locked:[boolean,boolean],kicks:[number,number],uploads:[string|undefined,string|undefined],room?:Room,connected:[boolean,boolean],status:string,error:string,choose:(seat:Seat,index:number)=>void,lock:(seat:Seat)=>void,upload:(seat:Seat,file:File)=>void,back:()=>void,unlock:()=>void,launch:()=>void}){
   return <motion.main className="select-screen screen" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}>
     <header className="section-head"><button className="utility" onClick={back}>Modes</button><h1>FIGHTER SELECT</h1></header>
+    <p className="selection-turn">{locked[0]?(locked[1]?'FIGHTERS READY':'PLAYER 2 SELECTING'):'PLAYER 1 SELECTING'}</p>
     <div className="select-deck">
       <Suspense fallback={<div className="select-stage select-backup">{pair.map((i,p)=><img key={p} src={'/portraits/'+fighters[i].id+'.jpeg'} alt={fighters[i].name}/>)}</div>}>
         <Stage pair={pair} locked={locked} kicks={kicks} uploads={uploads}/>
@@ -34,15 +35,23 @@ export function FighterSelect({mode,pair,locked,kicks,uploads,room,connected,sta
         </section>
       })}</div>
     </div>
+    <div className="roster-strip" role="group" aria-label="Fighter roster">{fighters.map((fighter,index)=>{
+      const seat:Seat=locked[0]?1:0
+      return <button key={fighter.id} className={pair[seat]===index?'active':''} disabled={locked[1]} onClick={()=>choose(seat,index)}>
+        <img src={'/portraits/'+fighter.id+'.jpeg'} alt=""/><span>{fighter.id==='diku'?'Dikshant':fighter.name}</span>
+      </button>
+    })}</div>
     <div className="select-actions">{([0,1] as const).map(seat=><section key={seat} className={'select-actions-seat seat-'+seat} aria-label={'Player '+(seat+1)+' selection'}>
-      <select aria-label={'Player '+(seat+1)+' fighter'} value={pair[seat]} disabled={locked[seat]} onChange={e=>choose(seat,Number(e.target.value))}>
+      <select aria-label={'Player '+(seat+1)+' fighter'} value={pair[seat]} disabled={locked[seat]||seat===1&&!locked[0]} onChange={e=>choose(seat,Number(e.target.value))}>
         {fighters.map((f,i)=><option value={i} key={f.id}>{f.name}</option>)}
       </select>
-      <button className="primary" disabled={locked[seat]||!!room&&!connected[seat]} onClick={()=>lock(seat)}>{locked[seat]?'LOCKED IN':'LOCK IN'}</button>
-      <label className="upload-model">{uploads[seat]?'Replace GLB':'Upload GLB'}<input aria-label={'Upload player '+(seat+1)+' GLB'} type="file" accept=".glb,model/gltf-binary" disabled={locked[seat]} onChange={e=>{const file=e.target.files?.[0];if(file)upload(seat,file);e.target.value=''}}/></label>
+      <button className="primary" disabled={locked[seat]||seat===1&&!locked[0]||!!room&&!connected[seat]} onClick={()=>lock(seat)}>{locked[seat]?'LOCKED IN':'LOCK IN P'+(seat+1)}</button>
+      <label className="upload-model">{uploads[seat]?'Replace GLB':'Upload GLB'}<input aria-label={'Upload player '+(seat+1)+' GLB'} type="file" accept=".glb,model/gltf-binary" disabled={locked[seat]||seat===1&&!locked[0]} onChange={e=>{const file=e.target.files?.[0];if(file)upload(seat,file);e.target.value=''}}/></label>
     </section>)}</div>
+    <div className="launch-actions">{locked[0]&&<button className="utility" onClick={unlock}>Re-pick fighters</button>}{locked.every(Boolean)&&<button className="primary fight-launch" onClick={launch}>FIGHT!</button>}</div>
     {error&&<p className="inline-error" role="alert">{error}</p>}
-    {room&&<div className="party-connect" aria-label="Party connections">
+    {room&&<div className="room-invite"><strong>ROOM {room.id}</strong><button className="utility" onClick={()=>{void navigator.clipboard?.writeText(controllerUrl(room,1)).catch(()=>{})}}>Copy P2 invite</button></div>}
+    {room&&<div className="party-connect"  aria-label="Party connections">
       {([0,1] as const).map(seat=><section key={seat}><a href={controllerUrl(room,seat)} target="_blank" rel="noreferrer" aria-label={`Open player ${seat+1} controller`}>
         <QRCodeSVG value={controllerUrl(room,seat)} size={111} marginSize={2} fgColor="#241910" bgColor="#fff0dd"/>
       </a><div><strong>Player {seat+1} Scan</strong><span role="status">{connected[seat]?`Connected: P${seat+1}`:'Waiting for Phone…'}</span></div></section>)}

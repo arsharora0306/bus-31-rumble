@@ -23,3 +23,15 @@ Barlow Condensed and JetBrains Mono are bundled through their @fontsource packag
 ## Runtime dependencies
 
 React, Vite, TypeScript, Tailwind CSS, Framer Motion, Zustand, Three.js, React Three Fiber, Drei, React Three Postprocessing, PeerJS and qrcode.react are open-source dependencies. Their exact versions are recorded in package-lock.json. Retain the individual package license notices when redistributing.
+
+## Original modular stadium truss
+Author: AA FIGHTERS project implementation. Source: scripts/build-arena.mjs. Original generated geometry and PBR material parameters; no external model used. Runtime asset web/public/models/arena/stadium-truss.glb.
+
+## Audio routing copies
+web/public/audio/ui and web/public/audio/combat contain MP3 transcodes of the existing Kenney CC0 recordings documented above.
+
+## ElevenLabs announcer generation
+An original announcer take was generated using the connected ElevenLabs account, voice Ryan — Event VOG / Announcer, model eleven_v4. Flow SPqjeXBPTtOIOhe1KFzg, generation RKSJ7SobLq2KPYsFQgwB. The generation completed, but its signed download returned HTTP 403 from this environment. It is not bundled or claimed as shipped audio. Usage rights follow the connected ElevenLabs account terms.
+
+## Intro poster
+web/public/images/fighters/groupphoto.jpg is a still extracted from the user-supplied landing video. It is a fallback image, not a newly supplied group photograph.

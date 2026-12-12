@@ -1,3 +1,4 @@
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { strikes } from '../engine/frameData'
 import { QualitySampler, useQuality } from '../engine/quality'
 import { telemetry } from '../engine/telemetry'
@@ -145,6 +146,39 @@ function TrainingRanges({game}:{game:Game}){
     <mesh ref={node=>{attacks.current[seat]=node}}><boxGeometry/><meshBasicMaterial color="#ffba69" wireframe depthTest={false}/></mesh>
   </group>)}</>
 }
+function StadiumTruss(){
+  const [model,setModel]=useState<T.Group>()
+  useEffect(()=>{
+    let disposed=false
+    let owned:T.Group|undefined
+    const abort=new AbortController()
+    void fetch('/models/arena/stadium-truss.glb',{signal:abort.signal}).then(async response=>{
+      if(!response.ok)return
+      const gltf=await new GLTFLoader().parseAsync(await response.arrayBuffer(),'/models/arena/')
+      const release=()=>gltf.scene.traverse(node=>{
+        if(node instanceof T.Mesh){node.geometry.dispose();for(const material of Array.isArray(node.material)?node.material:[node.material])material.dispose()}
+      })
+      if(disposed){release();return}
+      owned=gltf.scene;setModel(gltf.scene)
+    }).catch(()=>{})
+    return ()=>{disposed=true;abort.abort();owned?.traverse(node=>{if(node instanceof T.Mesh){node.geometry.dispose();for(const material of Array.isArray(node.material)?node.material:[node.material])material.dispose()}})}
+  },[])
+  return model?<primitive object={model} dispose={null}/>:null
+}
+function FighterLighting({game}:{game:Game}){
+  const rigs=useRef<(T.Group|null)[]>([])
+  useFrame(()=>{
+    for(let i=0;i<2;i++){
+      const rig=rigs.current[i],p=game.players[i]
+      if(rig)rig.position.set(p.x,p.y,p.z)
+    }
+  })
+  return <>{([0,1] as const).map(seat=><group key={seat} ref={node=>{rigs.current[seat]=node}}>
+    <pointLight position={[-.8,2.8,2]} intensity={5.2} distance={4.4} color="#ffe1bf"/>
+    <pointLight position={[.8,2.5,-1]} intensity={6.1} distance={3.5} color="#b7c9ed"/>
+    <pointLight position={[0,1.9,2.4]} intensity={3.2} distance={3.5} color="#fff0e0"/>
+  </group>)}</>
+}
 function ContextMonitor({onLoss}:{onLoss:()=>void}) {
   const canvas=useThree(state=>state.gl.domElement)
   useEffect(()=>{
@@ -213,6 +247,13 @@ function Stadium(){
       <spotLight position={[x,6.45,1.2]} angle={.63} penumbra={.7} intensity={88} color={i?'#ffad7d':'#ffe4aa'} decay={2}/>
       <mesh position={[x,3.45,1.2]}><coneGeometry args={[2.3,6,26,1,true]}/><meshBasicMaterial transparent opacity={.049} color={i?'#ffaf79':'#ffdc9c'} blending={T.AdditiveBlending} depthWrite={false} side={T.DoubleSide}/></mesh>
     </group>)}
+    {[0,1,2,3].map(row=><Box key={'tier'+row} at={[0,row*.37,-5.6-row*.8]} size={[19,.3,.7]} color="#29252b"/>)}
+    {[-1,1].map(side=><group key={'tunnel'+side} position={[side*8,0,-3]}>
+      <Box at={[-1.1,1.5,0]} size={[.4,3,3.2]} color="#32313a"/>
+      <Box at={[1.1,1.5,0]} size={[.4,3,3.2]} color="#32313a"/>
+      <Box at={[0,3,0]} size={[2.6,.35,3.2]} color="#43404a"/>
+      <pointLight position={[0,1.7,0]} intensity={16} distance={5} color={side<0?'#e27a54':'#6b8fcb'}/>
+    </group>)}
     <Box at={[0,6.72,-3.7]} size={[12,.15,.16]} color="#604f49"/>
   </>
 }
@@ -245,7 +286,7 @@ export function ArenaScene({game,onReady,uploads}:{game:Game,onReady:()=>void,up
       <color attach="background" args={['#100d10']}/><fog attach="fog" args={['#100d10',11,31]}/>
       <ambientLight intensity={1.65}/><directionalLight position={[0,6,4]} color="#fff0cf" intensity={2.6}/>
       <pointLight position={[-4,2,-2]} color="#e9ac65" intensity={22}/><pointLight position={[4,2,-2]} color="#bb4240" intensity={19}/>
-      <Stadium/><Ring/><PowerCore game={game}/><TrainingRanges game={game}/>
+      <Stadium/><StadiumTruss/><FighterLighting game={game}/><Ring/><PowerCore game={game}/><TrainingRanges game={game}/>
       <Combatant game={game} seat={0} url={uploads[0]}/><Combatant game={game} seat={1} url={uploads[1]}/>
       <Effects sparks={game.sparks} elapsed={game.elapsed}/>
       {tier==='High'&&!low&&<EffectComposer multisampling={0}><Bloom intensity={.43} luminanceThreshold={.88} mipmapBlur/><Vignette eskil={false} offset={.18} darkness={.63}/></EffectComposer>}

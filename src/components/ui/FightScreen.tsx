@@ -45,6 +45,7 @@ export function FightScreen({game,inputs,method,uploads,exit,command}:{game:Game
   function next(){
     if(game.phase==='fight') return
     game.next();inputs.clear();announce()
+    useFight.setState({screen:'MATCH_3D'})
     useFight.setState(s=>({frame:s.frame+1}))
   }
   command.current=next
@@ -58,6 +59,7 @@ export function FightScreen({game,inputs,method,uploads,exit,command}:{game:Game
         if(resume.current){
           accumulator+=Math.min(.05,(now-(previous||now))/1000)
           while(accumulator>=1/120){game.tick(1/120);telemetry.ticks++;accumulator-=1/120}
+          if(game.phase!=='fight'&&useFight.getState().screen!=='POST_MATCH')useFight.setState({screen:'POST_MATCH'})
           if(game.phase==='fight'&&game.clock-lastStep.current>.19&&game.players.some(p=>p.move==='run')){
             lastStep.current=game.clock;audio.play('step')
           }

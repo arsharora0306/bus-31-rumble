@@ -59,3 +59,8 @@ Still unfinished: throws/breaks, fighter-specific archetype frame data, full AI 
 ## HUD damage readability
 
 Added a delayed health-loss trail. The trail holds for 320 ms before easing to current HP and resets immediately when health is restored. This is presentation state and cannot affect simulation. Existing health and accessibility values continue to report actual health.
+
+## Pasted screen-flow and asset-pipeline request
+Implemented separate gate, mobile orientation bypass, press-enter video page, sequential P1/P2 selection, re-pick and explicit FIGHT launch, explicit post-match presentation state, horizontal ten-fighter roster and six-character Party codes. The existing versus clash is retained as an intermediate state. Replaced the default passcode with arsh#122 and changed failure lockout to five attempts and 15 seconds; server HttpOnly gating remains in place.
+
+Added Vite Mixamo manifest scanning and runtime retargeting selection. Added original generated stadium truss GLB, tiered stand geometry, entrance structures and tracking face-fill lights. Added static MP3 routing for existing licensed audio; ElevenLabs-generated take could not be downloaded. See docs/SCREEN-FLOW.md for actual tool errors and remaining gaps. No complete online matchmaking, Blender export, Figma token import or real-device verification is claimed.

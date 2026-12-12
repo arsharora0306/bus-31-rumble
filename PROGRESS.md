@@ -15,3 +15,6 @@
 6. Compression and automated browser verification pending.
 
 The list describes implementation status, not a claim that the overall overhaul is finished.
+
+## Screen-flow request
+Implemented gated video start, orientation screen, sequential roster selection, manifest-driven animations and original truss asset. Build and targeted gate/scanner/combat checks pass. Tool-specific blockers and remaining online matchmaking work are documented in docs/SCREEN-FLOW.md.

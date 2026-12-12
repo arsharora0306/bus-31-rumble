@@ -10,7 +10,7 @@ npm run dev
 npm run build
 ```
 
-The development and preview servers include the passcode endpoint. The default passcode is `ARSH2026`. Set `GAME_PASSWORD` in `.env` to override it. Set a random `GAME_SESSION_KEY` in production. The passcode is checked server-side and never sent in the game bundle.
+The development and preview servers include the passcode endpoint. The default passcode is `arsh#122`. Set `GAME_PASSWORD` in `.env` to override it. Set a random `GAME_SESSION_KEY` in production. The passcode is checked server-side and never sent in the game bundle.
 
 ## Modes and controls
 
@@ -43,3 +43,5 @@ The bundled CC0 [Kenney Impact Sounds](https://kenney.nl/assets/impact-sounds) c
 For Sites, run `npm run build` and `node scripts/build-sites.mjs`. Package `.openai/hosting.json` and `dist/server/index.js`. The Worker serves the landing video with byte-range support, validates the passcode, and serves protected fighter assets from the existing pinned GitHub source. Configure the same two `GAME_*` variables as Sites secrets.
 
 For Vercel, use the bundled `api/access.js` function and configure the same server environment variables. A static-only host without the passcode endpoint cannot run the entrance flow.
+
+Animation drop folder: web/public/models/animations/. See docs/SCREEN-FLOW.md for discovery rules, screen flow and current limits.

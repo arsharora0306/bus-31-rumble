@@ -1,3 +1,4 @@
+import manifest from 'virtual:mixamo-manifest'
 import { useEffect, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
@@ -12,10 +13,12 @@ export function Box({at,size,color}:{at:[number,number,number],size:[number,numb
 }
 type RigClip = {clip:T.AnimationClip, bind: Map<string,T.Quaternion>}
 const rigs = new Map<Move,Promise<RigClip | undefined>>()
+const clipUrls:Partial<Record<Move,string>>={idle:manifest.idle,run:manifest.move,attack:manifest.lightAttack,push:manifest.heavyAttack,special:manifest.special,hit:manifest.hitLight,guard:manifest.guard,down:manifest.knockdown,dash:manifest.dash,getup:manifest.getup,hitHeavy:manifest.hitHeavy}
+const rigMoves:Move[]=[...animations,'guard','down','dash','getup','hitHeavy']
 const models = new Map<string,Promise<T.Group | undefined>>()
 const boneName = (name:string) => name.replace(/^mixamorig[:_]?/i,'')
 function loadRig(move:Move) {
-  if (!rigs.has(move)) rigs.set(move,asset('/anims/'+move+'.fbx').then(data => {
+  if (!rigs.has(move)) rigs.set(move,asset(clipUrls[move]??('/anims/'+move+'.fbx')).then(data => {
     if (!data || data.byteLength<27 || new TextDecoder().decode(new Uint8Array(data,0,18))!=='Kaydara FBX Binary') return
     const scene = new FBXLoader().parse(data,'/')
     const clip = scene.animations[0]
@@ -61,12 +64,13 @@ function retarget(rig:RigClip, bones:Map<string,T.Object3D>, move:Move) {
 }
 export function Avatar({fighter,game,seat,url,pose=false}: {fighter:Fighter,game?:Game,seat:Seat,url?:string,pose?:boolean}) {
   const [state,setState]=useState<{id:string, scene:T.Object3D, mixer:T.AnimationMixer, clips:Map<Move,T.AnimationClip>} | undefined>()
+  const recovery=useRef({wasDown:false,until:0})
   const active=useRef<{action:T.AnimationAction, stamp:number}|null>(null)
   const identity=url??fighter.id
   useEffect(()=>{
     let enabled=true
     let prepared:typeof state
-    void Promise.all([loadModel(fighter.id,url),Promise.all(animations.map(loadRig))]).then(([model,loaded])=>{
+    void Promise.all([loadModel(fighter.id,url),Promise.all(rigMoves.map(loadRig))]).then(([model,loaded])=>{
       if (!enabled || !model) return
       const scene=clone(model)
       scene.updateMatrixWorld(true)
@@ -82,7 +86,7 @@ export function Avatar({fighter,game,seat,url,pose=false}: {fighter:Fighter,game
       const bones=new Map<string,T.Object3D>()
       scene.traverse(node=>{ if ((node as T.Bone).isBone) bones.set(boneName(node.name),node) })
       const clips=new Map<Move,T.AnimationClip>()
-      loaded.forEach((rig,i)=>{const clip=rig && retarget(rig,bones,animations[i]); if(clip) clips.set(animations[i],clip)})
+      loaded.forEach((rig,i)=>{const clip=rig && retarget(rig,bones,rigMoves[i]); if(clip) clips.set(rigMoves[i],clip)})
       prepared={id:identity,scene:wrapper,mixer:new T.AnimationMixer(wrapper),clips}
       setState(prepared)
     }).catch(()=>undefined)
@@ -91,8 +95,15 @@ export function Avatar({fighter,game,seat,url,pose=false}: {fighter:Fighter,game
   useFrame((_,dt)=>{
     if(!state || state.id!==identity || (game && game.impactUntil>game.elapsed)) return
     const player=game?.players[seat]
-    const liveMove=player?.move??(pose?'special':'idle')
-    const clipMove=liveMove==='guard'?'idle':liveMove==='down'?'hit':liveMove
+    const base=player?.move??(pose?'special':'idle')
+    if(recovery.current.wasDown&&base!=='down')recovery.current.until=(game?.elapsed??0)+.24
+    recovery.current.wasDown=base==='down'
+    const liveMove=player&&game
+      ? player.dashUntil>game.clock?'dash'
+      : recovery.current.until>game.elapsed?'getup'
+      : player.stance==='launch'?'hitHeavy':base
+      : base
+    const clipMove=state.clips.has(liveMove)?liveMove:liveMove==='guard'?'idle':liveMove==='down'?'hit':liveMove
     const stamp=liveMove==='idle'||liveMove==='run'||liveMove==='guard' ? 0 : player?.until??Number(pose)
     const clip=state.clips.get(clipMove)??state.clips.get('idle')
     if(!clip) return

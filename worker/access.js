@@ -29,11 +29,12 @@ export async function access(request,env,client='local') {
       for(const [id,v] of attempts) if(v.until<=now) attempts.delete(id)
       if(attempts.size>=1024) attempts.delete(attempts.keys().next().value)
     }
-    record={until:now+60_000,count:0}
+    record={until:now+15_000,count:0}
     attempts.set(client,record)
   }
-  if(record.count>=12) return reply(429,false,{'Retry-After':String(Math.ceil((record.until-now)/1000))})
+  if(record.count>=5) return reply(429,false,{'Retry-After':String(Math.ceil((record.until-now)/1000))})
   record.count++
+  if(record.count===5)record.until=now+15_000
   if(Number(request.headers.get('content-length'))>512) return reply(400,false)
   let supplied
   try {
@@ -43,7 +44,7 @@ export async function access(request,env,client='local') {
   } catch {return reply(400,false)}
   if(typeof supplied!=='string'||supplied.length>128) return reply(401,false)
   const key=await crypto.subtle.importKey('raw',enc.encode(env.GAME_SESSION_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])
-  const wanted=await sign(key,'password:'+(env.GAME_PASSWORD||'ARSH2026'))
+  const wanted=await sign(key,'password:'+(env.GAME_PASSWORD||'arsh#122'))
   if(!await crypto.subtle.verify('HMAC',key,wanted,enc.encode('password:'+supplied))) return reply(401,false)
   attempts.delete(client)
   const expires=Math.floor(now/1000)+ttl

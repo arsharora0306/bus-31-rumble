@@ -124,6 +124,6 @@ function Phone({room,seat,pass}:{room:string,seat:Seat,pass:string}){
 }
 export default function Controller(){
   const q=new URLSearchParams(location.search), room=q.get('room'), player=q.get('player'), key=q.get('key')
-  if(!room||!/^[a-f0-9]{32}$/.test(room)||!key||!/^[a-f0-9-]{36}$/.test(key)||player!=='1'&&player!=='2') return <main className="phone-invalid"><h1>AA FIGHTERS</h1><p>Scan your player QR code from Party Mode.</p><a href="/">Back to arena entry</a></main>
+  if(!room||!/^[A-Z0-9]{4,6}$/.test(room)||!key||!/^[a-f0-9-]{36}$/.test(key)||player!=='1'&&player!=='2') return <main className="phone-invalid"><h1>AA FIGHTERS</h1><p>Scan your player QR code from Party Mode.</p><a href="/">Back to arena entry</a></main>
   return <Phone room={room} seat={player==='1'?0:1} pass={key}/>
 }

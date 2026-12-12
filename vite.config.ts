@@ -1,3 +1,4 @@
+import mixamoManifest from './vite-plugin-mixamo-manifest'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
@@ -33,7 +34,7 @@ function gate(mode:string):Plugin {
 }
 
 export default defineConfig(({mode})=>({
-  plugins:[react(),tailwind(),gate(mode)],publicDir:'web/public',
+  plugins:[react(),tailwind(),gate(mode),mixamoManifest()],publicDir:'web/public',
   build:{rollupOptions:{output:{onlyExplicitManualChunks:true,manualChunks(id){
     if(id.includes('/node_modules/framer-motion/')||id.includes('/node_modules/motion-dom/')||id.includes('/node_modules/motion-utils/')) return 'motion'
     if(id.includes('/three/build/three.core')) return 'three-core'

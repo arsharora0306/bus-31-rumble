@@ -15,12 +15,12 @@ export function send(connection:DataConnection|undefined,packet:PhoneMessage|Hos
   if(!connection?.open) return
   try {const result=connection.send(packet);if(result)void result.catch(()=>connection.close())} catch {connection.close()}
 }
-function isPhoneMessage(data:unknown):data is PhoneMessage{
+export function isPhoneMessage(data:unknown):data is PhoneMessage{
   if(!data||typeof data!=='object') return false
   const p=data as Partial<PhoneMessage>
   if(p.type==='ready') return true
   if(p.type==='pick') return Number.isInteger(p.index)&&p.index!>=0&&p.index!<10
-  return p.type==='input'&&Array.isArray(p.keys)&&p.keys.length<=actions.length&&p.keys.every(key=>actions.includes(key))
+  return p.type==='input'&&Array.isArray(p.keys)&&p.keys.length<=actions.length&&new Set(p.keys).size===p.keys.length&&p.keys.every(key=>actions.includes(key))
 }
 type PlayerLink={connection:DataConnection,last:number,released:boolean}
 export class PartyHost {
