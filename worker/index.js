@@ -9,7 +9,9 @@ export default {
     const url=new URL(request.url)
     if(url.pathname==='/api/access') return access(request,env,request.headers.get('cf-connecting-ip')||'visitor')
     if(request.method!=='GET'&&request.method!=='HEAD') return new Response(null,{status:405,headers:privateHeaders})
-    const path=page.test(url.pathname)?'/index.html':url.pathname
+    let pathname
+    try{pathname=decodeURIComponent(url.pathname)}catch{return new Response('Invalid path',{status:400})}
+    const path=page.test(pathname)?'/index.html':pathname
     if(Object.hasOwn(assets,path)){
       const [type,base64]=assets[path]
       const cache=path.startsWith('/assets/')?'public, max-age=31536000, immutable':path==='/index.html'?'no-store':'public, max-age=3600'
